@@ -103,6 +103,33 @@ namespace Frontline.Tests.EditMode
         }
 
         [Test]
+        public void StackLimit_RejectedLeaverDoesNotFreeSlot()
+        {
+            var s = Create(infantry: 6); // 청군 0~5 보병, 6 기갑
+            TestState.Place(s, 0, 1); TestState.Place(s, 1, 1); TestState.Place(s, 2, 1);
+            TestState.Place(s, 3, 3); TestState.Place(s, 4, 3); TestState.Place(s, 5, 3);
+            TestState.Place(s, 6, 0);
+            var set = new OrderSet(Faction.Blue, new Order[] { Move(0, 3), Move(6, 1) });
+            var r = OrderValidator.Validate(s, set);
+            Assert.That(r[0].Error, Is.EqualTo(OrderError.StackLimit)); // Y: 가득 찬 지역으로
+            Assert.That(r[1].Error, Is.EqualTo(OrderError.StackLimit)); // X: Y가 남아 지역 1은 그대로 3
+            Assert.That(OrderValidator.Sanitize(s, set).Orders.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Armor_OneStepAcrossRiver_IsValid()
+        {
+            var map = new MapBuilder()
+                .Region("a", Terrain.Plains, Faction.Blue, hq: true)
+                .Region("b", Terrain.Plains, Faction.Red, hq: true)
+                .Edge("a", "b", river: true)
+                .Build();
+            var s = GameState.CreateInitial(TestScenario.Create(map));
+            TestState.Place(s, 2, 0);
+            Assert.That(Single(s, Move(2, 1)), Is.EqualTo(OrderError.None));
+        }
+
+        [Test]
         public void StackLimit_ConvergingMoves()
         {
             var s = Create(infantry: 3); // 청군 0~2 보병, 3 기갑

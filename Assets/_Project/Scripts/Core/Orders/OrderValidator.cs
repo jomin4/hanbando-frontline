@@ -60,6 +60,42 @@ namespace Frontline.Core
                 else count[dest] = n + 1;
             }
 
+            // 2.5단계: 정산. 거부된 이동 부대는 출발지에 남으므로, 최종 아군 수가 한도를 넘는 지역이 있으면
+            // 가장 낮은 지역 id부터 그 지역으로 들어오는 수락된 이동 중 입력 순서가 가장 늦은 것을 거부한다.
+            while (true)
+            {
+                var accepted = new HashSet<int>();
+                for (int i = 0; i < orders.Count; i++)
+                    if (errors[i] == OrderError.None && orders[i] is MoveOrder) accepted.Add(orders[i].UnitId);
+
+                var incoming = new SortedDictionary<int, int>(); // 도착 지역 -> 들어오는 수락 이동 수
+                for (int i = 0; i < orders.Count; i++)
+                {
+                    if (errors[i] != OrderError.None || !(orders[i] is MoveOrder mv)) continue;
+                    int d = mv.Path[mv.Path.Count - 1];
+                    incoming.TryGetValue(d, out int c);
+                    incoming[d] = c + 1;
+                }
+
+                int overRegion = -1;
+                foreach (var kv in incoming)
+                {
+                    int total = kv.Value;
+                    foreach (var u in s.UnitsAt(kv.Key))
+                        if (u.Faction == set.Faction && u.IsActive && !accepted.Contains(u.Id)) total++;
+                    if (total > rules.StackLimit) { overRegion = kv.Key; break; }
+                }
+                if (overRegion < 0) break;
+
+                for (int i = orders.Count - 1; i >= 0; i--)
+                {
+                    if (errors[i] != OrderError.None || !(orders[i] is MoveOrder mv)) continue;
+                    if (mv.Path[mv.Path.Count - 1] != overRegion) continue;
+                    errors[i] = OrderError.StackLimit;
+                    break;
+                }
+            }
+
             // 3단계: 보충 포인트를 입력 순서로 누적
             int points = s.Points(set.Faction);
             for (int i = 0; i < orders.Count; i++)
