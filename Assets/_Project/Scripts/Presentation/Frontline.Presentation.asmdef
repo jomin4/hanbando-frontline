@@ -1,0 +1,20 @@
+{
+    "name": "Frontline.Presentation",
+    "rootNamespace": "Frontline.Presentation",
+    "references": [
+        "Frontline.Core",
+        "Frontline.Data",
+        "Frontline.Battle",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
