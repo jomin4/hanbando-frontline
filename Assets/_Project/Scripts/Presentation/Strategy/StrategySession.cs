@@ -16,6 +16,10 @@ namespace Frontline.Presentation.Strategy
         /// <summary>BothAi일 때 플레이어 쪽을 맡는 AI. 아니면 null.</summary>
         private readonly IStrategyAi _playerAi;
         private readonly Dictionary<int, int> _pending = new Dictionary<int, int>();
+        /// <summary>작전 단계에서 플레이어가 내린 명령(입력 순서). 턴을 해석하면 비운다.</summary>
+        private readonly List<Order> _orders = new List<Order>();
+        /// <summary>배치를 확정해 안개 관측이 생겼는지. 배치 중 항복하면 끝까지 false.</summary>
+        private bool _deployed;
 
         public StrategySession(Scenario scenario, SessionOptions options)
         {
@@ -30,6 +34,7 @@ namespace Frontline.Presentation.Strategy
                 if (options.BothAi) _playerAi = new RuleBasedAi(options.Seed + 2);
             }
             PendingPlacement = new ReadOnlyDictionary<int, int>(_pending);
+            PendingOrders = _orders.AsReadOnly();
             TimeLeft = Rules.DeployPhaseSeconds;
         }
 
@@ -41,11 +46,17 @@ namespace Frontline.Presentation.Strategy
         /// <summary>현재 단계의 남은 시간(초). 종료 후 0.</summary>
         public float TimeLeft { get; private set; }
 
-        /// <summary>플레이어의 안개 시야. 배치 단계에는 아직 관측이 없어 null.</summary>
-        public FogView PlayerView => Phase == MatchPhase.Deployment ? null : Match.ViewFor(PlayerFaction);
+        /// <summary>플레이어의 안개 시야. 배치를 확정하기 전에는 아직 관측이 없어 null(배치 중 항복한 경우 포함).</summary>
+        public FogView PlayerView => _deployed ? Match.ViewFor(PlayerFaction) : null;
 
         /// <summary>배치 단계에서 플레이어가 놓은 부대(부대 id → 지역). 확정하면 비워진다.</summary>
         public IReadOnlyDictionary<int, int> PendingPlacement { get; }
+
+        /// <summary>
+        /// 작전 단계에서 플레이어가 내린 대기 중 명령(입력 순서, 부대당 하나). 준비 완료나 시간 만료로 제출되고,
+        /// 턴을 해석하면 비워진다. 언제나 함께 제출해도 모두 유효한 묶음이다.
+        /// </summary>
+        public IReadOnlyList<Order> PendingOrders { get; }
 
         /// <summary>플레이어 시야로 걸러낸 마지막 턴 보고서. 아직 해석한 턴이 없으면 null.</summary>
         public TurnReport LastReport { get; private set; }
@@ -127,14 +138,86 @@ namespace Frontline.Presentation.Strategy
             if (theirs != null) Match.SubmitDeployment(OpponentFaction, theirs);
 
             Match.FinishDeployment();
+            _deployed = true;
             _pending.Clear();
             TimeLeft = Rules.OrderPhaseSeconds;
             Changed?.Invoke();
         }
 
+        /// <summary>명령을 저장하지 않고 검사만 한다(대기 중 명령과 함께 냈을 때의 결과).</summary>
+        public OrderValidation CheckOrder(Order order)
+        {
+            RequirePhase(MatchPhase.Orders);
+            return Evaluate(order, out _);
+        }
+
         /// <summary>
-        /// 작전 단계 준비 완료: 플레이어 명령 제출 → AI 명령 제출 → 턴 해석.
+        /// 대기 중 명령에 하나를 넣는다. 같은 부대의 명령은 교체한다.
+        /// 무효면 저장하지 않고 결과를 돌려준다. 이 명령은 유효해도 이미 낸 다른 명령을 무효로 만들면
+        /// (예: 빠져나가려던 부대가 남아 지역 한도를 넘김) 역시 저장하지 않고 그 명령의 문제를 돌려준다.
+        /// </summary>
+        public OrderValidation SetOrder(Order order)
+        {
+            RequirePhase(MatchPhase.Orders);
+            var result = Evaluate(order, out var candidate);
+            if (!result.IsValid) return result;
+            _orders.Clear();
+            _orders.AddRange(candidate);
+            Changed?.Invoke();
+            return result;
+        }
+
+        /// <summary>
+        /// 부대의 대기 중 명령을 지운다(그 부대는 대기). 그 때문에 무효가 된 다른 명령이 있으면 함께 지운다
+        /// (예: 이 부대가 빠져나간 자리로 들어오려던 이동).
+        /// </summary>
+        public void ClearOrder(int unitId)
+        {
+            if (Phase != MatchPhase.Orders) return;
+            int removed = _orders.RemoveAll(o => o.UnitId == unitId);
+            if (removed == 0) return;
+            var kept = OrderValidator.Sanitize(Match.State, new OrderSet(PlayerFaction, _orders)).Orders;
+            if (kept.Count != _orders.Count)
+            {
+                var copy = new List<Order>(kept);
+                _orders.Clear();
+                _orders.AddRange(copy);
+            }
+            Changed?.Invoke();
+        }
+
+        /// <summary>부대의 대기 중 명령. 없으면 null.</summary>
+        public Order PendingOrderFor(int unitId)
+        {
+            foreach (var o in _orders)
+                if (o.UnitId == unitId) return o;
+            return null;
+        }
+
+        /// <summary>
+        /// 같은 부대 명령을 빼고 새 명령을 끝에 붙인 묶음을 검사한다. 새 명령이 무효면 그 결과,
+        /// 새 명령은 유효한데 다른 명령이 무효가 되면 그 명령의 결과, 모두 유효면 새 명령의 결과(유효).
+        /// </summary>
+        private OrderValidation Evaluate(Order order, out List<Order> candidate)
+        {
+            if (order == null) throw new ArgumentNullException(nameof(order));
+            candidate = new List<Order>(_orders.Count + 1);
+            foreach (var o in _orders)
+                if (o.UnitId != order.UnitId) candidate.Add(o);
+            candidate.Add(order);
+
+            var results = OrderValidator.Validate(Match.State, new OrderSet(PlayerFaction, candidate));
+            var mine = results[results.Count - 1];
+            if (!mine.IsValid) return mine;
+            for (int i = 0; i < results.Count - 1; i++)
+                if (!results[i].IsValid) return results[i];
+            return mine;
+        }
+
+        /// <summary>
+        /// 작전 단계 준비 완료: 플레이어 명령(대기 중 명령) 제출 → AI 명령 제출 → 턴 해석 → 대기 중 명령 비움.
         /// 보고서를 플레이어 시야로 걸러 TurnResolved로 알리고, 끝났으면 Finished. 타이머를 다시 맞춘다.
+        /// BothAi면 대기 중 명령 대신 플레이어 쪽 AI의 명령을 낸다.
         /// </summary>
         public void Ready()
         {
@@ -143,17 +226,30 @@ namespace Frontline.Presentation.Strategy
 
             var mine = _playerAi != null
                 ? _playerAi.Orders(AiContext.From(state, PlayerFaction, Match.ViewFor(PlayerFaction)))
-                : OrderSet.Empty(PlayerFaction);
+                : new OrderSet(PlayerFaction, _orders);
             Match.SubmitOrders(mine);
             Match.SubmitOrders(_opponentAi.Orders(AiContext.From(state, OpponentFaction, Match.ViewFor(OpponentFaction))));
 
             var report = Match.ResolveTurn();
+            _orders.Clear();
             LastReport = report.FilterFor(PlayerFaction, Match.PreviousViewFor(PlayerFaction), Match.ViewFor(PlayerFaction));
             bool finished = Phase == MatchPhase.Finished;
             TimeLeft = finished ? 0f : Rules.OrderPhaseSeconds;
 
             TurnResolved?.Invoke(LastReport);
             if (finished) Finished?.Invoke(Match.State.Result);
+            Changed?.Invoke();
+        }
+
+        /// <summary>플레이어 항복: 상대 승리로 바로 끝나고 Finished를 알린다. 이미 끝났으면 아무것도 하지 않는다.</summary>
+        public void Surrender()
+        {
+            if (Phase == MatchPhase.Finished) return;
+            Match.Surrender(PlayerFaction);
+            _orders.Clear();
+            _pending.Clear();
+            TimeLeft = 0f;
+            Finished?.Invoke(Match.State.Result);
             Changed?.Invoke();
         }
 

@@ -1,16 +1,20 @@
 using System.Collections.Generic;
 using Frontline.Presentation;
+using Frontline.Presentation.Strategy;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Frontline.EditorTools
 {
     /// <summary>
-    /// 부트 씬을 코드로 생성해 재현 가능하게 만든다. 빌드 씬 목록 맨 앞에 없으면 추가한다(GUID 등록).
+    /// 부트 씬(타이틀 + 메인 메뉴 [AI 대전]·[종료])을 코드로 생성해 재현 가능하게 만든다.
+    /// 빌드 씬 목록 맨 앞에 없으면 추가한다(GUID 등록).
     /// 배치 모드: unity run . -- -executeMethod Frontline.EditorTools.BootSceneBuilder.Build
     /// </summary>
     public static class BootSceneBuilder
@@ -21,6 +25,9 @@ namespace Frontline.EditorTools
 
         private static readonly Color Background = new Color32(0x11, 0x16, 0x1C, 0xFF); // 작전 지도 톤
         private static readonly Color TextColor = new Color32(0xE6, 0xE1, 0xD3, 0xFF);
+        private static readonly Color ButtonColor = new Color32(0x2F, 0x5C, 0x99, 0xFF);
+        private static readonly Color QuitColor = new Color32(0x3A, 0x44, 0x50, 0xFF);
+        private static readonly Vector2 ButtonSize = new Vector2(360f, 80f);
 
         [MenuItem("Frontline/Dev/Build Boot Scene")]
         public static void Build()
@@ -41,6 +48,10 @@ namespace Frontline.EditorTools
             camera.backgroundColor = Background;
             cameraGo.transform.position = new Vector3(0f, 0f, -10f);
 
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<InputSystemUIInputModule>();
+
             var canvasGo = new GameObject("Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -53,7 +64,7 @@ namespace Frontline.EditorTools
             var labelGo = new GameObject("TitleLabel", typeof(RectTransform));
             labelGo.transform.SetParent(canvasGo.transform, false);
             var rect = (RectTransform)labelGo.transform;
-            rect.anchorMin = Vector2.zero;
+            rect.anchorMin = new Vector2(0f, 0.45f); // 아래쪽은 메뉴 버튼 자리
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
@@ -69,6 +80,16 @@ namespace Frontline.EditorTools
             so.FindProperty("label").objectReferenceValue = label;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var aiMatch = CreateButton("AiMatchButton", canvasGo.transform, font, Strings.AiMatch, ButtonColor,
+                0.32f);
+            var quit = CreateButton("QuitButton", canvasGo.transform, font, Strings.Quit, QuitColor,
+                0.20f);
+            var menu = canvasGo.AddComponent<MainMenuScreen>();
+            var menuSo = new SerializedObject(menu);
+            menuSo.FindProperty("aiMatchButton").objectReferenceValue = aiMatch;
+            menuSo.FindProperty("quitButton").objectReferenceValue = quit;
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ScenePath));
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
@@ -78,6 +99,42 @@ namespace Frontline.EditorTools
             EnsureInBuildList(ScenePath, BuildIndex);
             AssetDatabase.SaveAssets();
             Debug.Log("[Frontline] Built " + ScenePath);
+        }
+
+        /// <summary>가운데 정렬 버튼. anchorY는 화면 높이 비율(0 = 아래). 스프라이트 없이 단색 이미지.</summary>
+        private static Button CreateButton(string name, Transform parent, TMP_FontAsset font, string label, Color color,
+            float anchorY)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, anchorY);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = ButtonSize;
+            rt.anchoredPosition = Vector2.zero;
+            var image = go.AddComponent<Image>();
+            image.color = color;
+            var button = go.AddComponent<Button>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            button.colors = colors;
+
+            var textGo = new GameObject("Label", typeof(RectTransform));
+            textGo.transform.SetParent(go.transform, false);
+            var trt = (RectTransform)textGo.transform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            var text = textGo.AddComponent<TextMeshProUGUI>();
+            text.font = font;
+            text.fontSize = 36f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = TextColor;
+            text.raycastTarget = false;
+            text.text = label;
+            return button;
         }
 
         /// <summary>

@@ -20,6 +20,7 @@ namespace Frontline.Presentation.Strategy
         private Image _outline;
         private TMP_Text _label;
         private TMP_Text _warning;
+        private TMP_Text _orderMark;
         private CanvasGroup _group;
 
         public int UnitId { get; private set; }
@@ -28,6 +29,8 @@ namespace Frontline.Presentation.Strategy
         /// <summary>지금 안 보이는 지역의 마지막 목격 정보로 그린 카드.</summary>
         public bool IsRemembered { get; private set; }
         public string LabelText => _label.text;
+        /// <summary>대기 중 명령 표시(방어 방패 등). 없으면 빈 문자열.</summary>
+        public string OrderMarkText => _orderMark.text;
 
         internal static UnitCardView Create(Transform parent, Action<int> onClick)
         {
@@ -68,6 +71,11 @@ namespace Frontline.Presentation.Strategy
             w.sizeDelta = new Vector2(90f, 0f);
             w.anchoredPosition = new Vector2(4f, 0f);
             view._warning.gameObject.SetActive(false);
+
+            view._orderMark = UiFactory.CreateText("OrderMark", root, "", 15f, UiFactory.Selected,
+                TextAlignmentOptions.Right);
+            UiFactory.Stretch(view._orderMark.rectTransform);
+            view._orderMark.rectTransform.offsetMax = new Vector2(-5f, 0f);
             return view;
         }
 
@@ -91,6 +99,9 @@ namespace Frontline.Presentation.Strategy
                           Strings.BandName(sighting.Band) + (remembered ? Strings.RememberedMark : "");
             Apply(true, false, remembered ? RememberedAlpha : 1f);
         }
+
+        /// <summary>카드 오른쪽 안에 명령 표시 글자를 쓴다(빈 문자열이면 지움).</summary>
+        public void SetOrderMark(string mark) => _orderMark.text = mark ?? "";
 
         private void Apply(bool supplied, bool selected, float alpha)
         {

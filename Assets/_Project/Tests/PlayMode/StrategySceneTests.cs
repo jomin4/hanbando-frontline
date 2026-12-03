@@ -133,7 +133,10 @@ namespace Frontline.Tests.PlayMode
         {
             var font = TMP_Settings.defaultFontAsset;
             string symbols = Strings.UnitSymbol(UnitType.Infantry) + Strings.UnitSymbol(UnitType.Armor) +
-                             Strings.UnitSymbol(UnitType.Artillery) + Strings.SupplyCut + Strings.HqMark;
+                             Strings.UnitSymbol(UnitType.Artillery) + Strings.SupplyCut + Strings.HqMark +
+                             Strings.DefendMark + Strings.ReinforceMark + Strings.HoldMark +
+                             Strings.EngagementLine("가", "나", true, 1, Strings.RatioText(1.5f), 1) +
+                             Strings.BorderPlace("가", "나") + Strings.RatioText(float.PositiveInfinity);
             var missing = symbols.Where(c => c != ' ' && !font.HasCharacter(c, searchFallbacks: true, tryAddCharacter: true));
             Assert.That(missing, Is.Empty, "기본 폰트에 없는 글자 (화면에 □로 나옴)");
         }
