@@ -1,0 +1,144 @@
+# 한반도 전선 CI
+#
+# Unity Personal 라이선스로 돌리기 위해 GameCI(game-ci/*@v4)를 쓴다.
+# `unity ci init`이 만드는 워크플로는 라이선스 시리얼(UNITY_LICENSE_SERIAL)이 필요하고,
+# Personal에는 시리얼이 없다(`--personal` 활성화는 서비스 계정 토큰을 거부함).
+#
+# 필요한 저장소 Secrets (Settings > Secrets and variables > Actions):
+#   UNITY_LICENSE   Unity_lic.ulf 파일 내용
+#   UNITY_EMAIL     Unity 계정 이메일
+#   UNITY_PASSWORD  Unity 계정 비밀번호
+# 값은 어디에도 커밋하거나 로그에 출력하지 않는다.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+  UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+  UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-test-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-test-
+
+      - name: EditMode + PlayMode 테스트
+        uses: game-ci/unity-test-runner@v4
+        with:
+          testMode: all
+          artifactsPath: test-results
+
+      - name: 테스트 결과 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results
+          if-no-files-found: warn
+
+  build-windows:
+    name: build-windows
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-StandaloneWindows64-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-StandaloneWindows64-
+
+      - name: Windows 빌드
+        uses: game-ci/unity-builder@v4
+        with:
+          targetPlatform: StandaloneWindows64
+          buildName: HanbandoFrontline
+
+      - name: 빌드 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: HanbandoFrontline-Windows
+          path: build/StandaloneWindows64
+          if-no-files-found: error
+
+  build-webgl:
+    name: build-webgl
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-WebGL-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-WebGL-
+
+      - name: WebGL 빌드
+        uses: game-ci/unity-builder@v4
+        with:
+          targetPlatform: WebGL
+          buildName: HanbandoFrontline
+
+      - name: 빌드 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: HanbandoFrontline-WebGL
+          path: build/WebGL/HanbandoFrontline
+          if-no-files-found: error
+
+  release:
+    name: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-webgl]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: zip 묶기
+        run: |
+          cd dist
+          (cd HanbandoFrontline-Windows && zip -qr "../HanbandoFrontline-${GITHUB_REF_NAME}-windows.zip" .)
+          (cd HanbandoFrontline-WebGL && zip -qr "../HanbandoFrontline-${GITHUB_REF_NAME}-webgl.zip" .)
+          ls -la *.zip
+
+      - name: GitHub 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*.zip
+          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
