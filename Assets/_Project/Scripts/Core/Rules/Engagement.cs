@@ -21,7 +21,7 @@ namespace Frontline.Core
         public bool IsSupport { get; }
         /// <summary>방어자이고 이번 턴 방어 명령.</summary>
         public bool Fortified { get; }
-        /// <summary>공격·동시 진입에서 강을 건너 들어옴.</summary>
+        /// <summary>방어하지 않는 측(공격 측, 동시 진입 양측)으로 강을 건너 들어옴. 방어 측 합류·지원·국경 조우전은 false.</summary>
         public bool CrossesRiver { get; }
     }
 

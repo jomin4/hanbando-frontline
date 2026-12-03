@@ -80,15 +80,16 @@ namespace Frontline.Core
                     foreach (var u in stayers[(int)g])
                         d.Sides[(int)g].Add(new Participant(u.Id, u.Region, false,
                             defendOrders != null && defendOrders.For(u.Id) is DefendOrder, false));
-                    foreach (var m in incoming[(int)g]) d.Sides[(int)g].Add(EntryParticipant(map, m, r));
-                    foreach (var m in incoming[(int)f]) d.Sides[(int)f].Add(EntryParticipant(map, m, r));
+                    // 방어 측 합류 부대는 강을 건너도 강 감점 대상이 아니다(강 건너 "공격"만, 기획서 5.9).
+                    foreach (var m in incoming[(int)g]) d.Sides[(int)g].Add(EntryParticipant(map, m, r, defending: true));
+                    foreach (var m in incoming[(int)f]) d.Sides[(int)f].Add(EntryParticipant(map, m, r, defending: false));
                     drafts.Add(d);
                 }
                 else if (incoming[(int)Faction.Blue].Count > 0 && incoming[(int)Faction.Red].Count > 0)
                 {
                     var d = new Draft(EngagementKind.SimultaneousEntry, r, -1, -1, terrain);
                     foreach (Faction f in new[] { Faction.Blue, Faction.Red })
-                        foreach (var m in incoming[(int)f]) d.Sides[(int)f].Add(EntryParticipant(map, m, r));
+                        foreach (var m in incoming[(int)f]) d.Sides[(int)f].Add(EntryParticipant(map, m, r, defending: false));
                     drafts.Add(d);
                 }
                 // 남는 부대도 없고 한 진영만 들어오면(빠져나간 지역 포함) 교전 없음.
@@ -128,8 +129,9 @@ namespace Frontline.Core
         private static Participant BorderParticipant(PlannedMove m)
             => new Participant(m.UnitId, m.Origin, false, false, false);
 
-        private static Participant EntryParticipant(MapDef map, PlannedMove m, int region)
-            => new Participant(m.UnitId, m.Origin, false, false, map.IsRiver(m.EntryFrom, region));
+        /// <summary>CrossesRiver는 방어하지 않는 측(공격 측, 동시 진입 양측)에서만 true가 될 수 있다.</summary>
+        private static Participant EntryParticipant(MapDef map, PlannedMove m, int region, bool defending)
+            => new Participant(m.UnitId, m.Origin, false, false, !defending && map.IsRiver(m.EntryFrom, region));
 
         private static bool IsParticipant(List<Draft> drafts, int unitId)
         {

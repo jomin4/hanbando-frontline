@@ -266,6 +266,49 @@ namespace Frontline.Tests.EditMode
         }
 
         [Test]
+        public void CrossesRiver_FalseForDefenderJoiner()
+        {
+            // 홍 4는 r에 머물고 홍 5가 강(t-r)을 건너 합류, 청 0은 x→r(강 아님). 방어 측 합류는 강 감점 대상 아님.
+            var map = new MapBuilder()
+                .Region("x", Terrain.Plains, Faction.Blue, hq: true)
+                .Region("r", Terrain.Plains, Faction.Red)
+                .Region("t", Terrain.Plains, Faction.Red, hq: true)
+                .Edge("x", "r").Edge("r", "t", river: true)
+                .Build();
+            var s = GameState.CreateInitial(TestScenario.Create(map));
+            TestState.Place(s, B0, 0);
+            TestState.Place(s, R4, 1);
+            TestState.Place(s, R5, 2);
+            var es = Find(s, new Order[] { Move(B0, 1) }, new Order[] { Move(R5, 1) });
+
+            Assert.That(es.Count, Is.EqualTo(1));
+            Assert.That(es[0].Red.IsDefender, Is.True);
+            Assert.That(Ids(es[0].Red), Is.EqualTo(new[] { R4, R5 }));
+            Assert.That(P(es[0], R5).CrossesRiver, Is.False);
+            Assert.That(P(es[0], B0).CrossesRiver, Is.False);
+        }
+
+        [Test]
+        public void CrossesRiver_SimultaneousEntry_BothSides()
+        {
+            var map = new MapBuilder()
+                .Region("x", Terrain.Plains, Faction.Blue, hq: true)
+                .Region("r", Terrain.Plains, Faction.Red)
+                .Region("t", Terrain.Plains, Faction.Red, hq: true)
+                .Edge("x", "r", river: true).Edge("r", "t", river: true)
+                .Build();
+            var s = GameState.CreateInitial(TestScenario.Create(map));
+            TestState.Place(s, B0, 0);
+            TestState.Place(s, R4, 2);
+            var es = Find(s, new Order[] { Move(B0, 1) }, new Order[] { Move(R4, 1) });
+
+            Assert.That(es.Count, Is.EqualTo(1));
+            Assert.That(es[0].Kind, Is.EqualTo(EngagementKind.SimultaneousEntry));
+            Assert.That(P(es[0], B0).CrossesRiver, Is.True);
+            Assert.That(P(es[0], R4).CrossesRiver, Is.True);
+        }
+
+        [Test]
         public void CrossesRiver_UsesArmorEntryEdge()
         {
             // 기갑 a→[b,r]: 마지막 간선 b-r이 강이면 강 건너 공격 (a-b는 강 아님)

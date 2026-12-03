@@ -119,6 +119,37 @@ namespace Frontline.Tests.EditMode
             Assert.That(moves[BlueArmor].Stopped, Is.True);
         }
 
+        [TestCase(Faction.Blue)]
+        [TestCase(Faction.Red)]
+        public void Armor_CrossingArmors_BothStop_RegardlessOfFactionOrId(Faction atA)
+        {
+            // 지도 a0 - p1 - q2 - b3 (모두 평지). a의 기갑은 [p, q], b의 기갑은 [q, p].
+            // 서로의 최종 목적지가 상대의 첫 칸이므로 둘 다 첫 칸에서 정지해야 한다(진영·id 순서와 무관).
+            var map = new MapBuilder()
+                .Region("a", Terrain.Plains, Faction.Blue, hq: true)
+                .Region("p", Terrain.Plains, Faction.Blue)
+                .Region("q", Terrain.Plains, Faction.Red)
+                .Region("b", Terrain.Plains, Faction.Red, hq: true)
+                .Edge("a", "p").Edge("p", "q").Edge("q", "b")
+                .Build();
+            var s = GameState.CreateInitial(TestScenario.Create(map));
+            const int a = 0, p = 1, q = 2, b = 3;
+            int armorAtA = atA == Faction.Blue ? BlueArmor : RedArmor;
+            int armorAtB = atA == Faction.Blue ? RedArmor : BlueArmor;
+            TestState.Place(s, armorAtA, a);
+            TestState.Place(s, armorAtB, b);
+            var orderA = Move(armorAtA, p, q);
+            var orderB = Move(armorAtB, q, p);
+            var moves = atA == Faction.Blue
+                ? Plan(s, new Order[] { orderA }, new Order[] { orderB })
+                : Plan(s, new Order[] { orderB }, new Order[] { orderA });
+
+            Assert.That(moves[armorAtA].Stopped, Is.True);
+            Assert.That(moves[armorAtA].Destination, Is.EqualTo(p));
+            Assert.That(moves[armorAtB].Stopped, Is.True);
+            Assert.That(moves[armorAtB].Destination, Is.EqualTo(q));
+        }
+
         [Test]
         public void Plan_IsSymmetricBetweenFactions()
         {

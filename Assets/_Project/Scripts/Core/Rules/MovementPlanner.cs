@@ -39,11 +39,14 @@ namespace Frontline.Core
                 }
             }
 
-            // 반복: 정지하지 않은 기갑 중 적의 최종 목적지가 Y인 것도 정지. 정지는 늘기만 하므로 끝난다.
-            bool changed = true;
-            while (changed)
+            // 반복: 정지하지 않은 기갑 중 적의 최종 목적지가 Y인 것도 정지.
+            // 한 회차 안에서는 회차 시작 시점의 목적지만 보고, 새 정지는 회차가 끝난 뒤 한꺼번에 반영한다
+            // (처리 순서·id·진영에 따른 편향 방지). 다음 회차는 방금 정지해 목적지가 Y로 바뀐 기갑 때문에
+            // 생기는 연쇄 정지만 잡는다. 정지는 늘기만 하므로 반복은 최대 이동 부대 수만큼에서 끝난다.
+            var newlyStopped = new List<int>();
+            do
             {
-                changed = false;
+                newlyStopped.Clear();
                 for (int i = 0; i < movers.Count; i++)
                 {
                     var m = movers[i];
@@ -53,12 +56,12 @@ namespace Frontline.Core
                     {
                         if (movers[j].Faction == m.Faction) continue;
                         if (Destination(movers[j], stopped[j]) != y) continue;
-                        stopped[i] = true;
-                        changed = true;
+                        newlyStopped.Add(i);
                         break;
                     }
                 }
-            }
+                foreach (int i in newlyStopped) stopped[i] = true;
+            } while (newlyStopped.Count > 0);
 
             var result = new SortedDictionary<int, PlannedMove>();
             for (int i = 0; i < movers.Count; i++)
