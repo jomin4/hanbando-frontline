@@ -45,7 +45,7 @@ namespace Frontline.Core
             Engagements = engagements ?? throw new ArgumentNullException(nameof(engagements));
         }
 
-        /// <summary>살아남아 위치가 바뀐 부대만, 유닛 id 오름차순. 소멸한 부대는 Destroyed에만 있다.</summary>
+        /// <summary>살아남아 위치가 바뀐 부대만, 유닛 id 오름차순. 소멸한 부대는 여기 없다(교전 참가자면 그 교전의 Destroyed에 있다).</summary>
         public IReadOnlyList<UnitMove> Moves { get; }
         /// <summary>입력 교전과 같은 순서.</summary>
         public IReadOnlyList<EngagementResult> Engagements { get; }
