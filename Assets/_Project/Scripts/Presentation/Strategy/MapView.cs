@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Frontline.Presentation.Strategy
 {
     /// <summary>
-    /// 임시 전략 지도: 간선(회색, 강은 파랑 굵게), 지역 원, 지역별 부대 카드, 안개.
+    /// 임시 전략 지도: 간선(회색, 강은 파랑 굵게), 대기 중 명령 화살표, 지역 원, 지역별 부대 카드, 안개.
     /// 적 부대는 플레이어 FogView로만 그린다(보이는 적 + 기억한 적). GameState의 적 부대는 읽지 않는다.
     /// </summary>
     public sealed class MapView : MonoBehaviour
@@ -33,6 +33,7 @@ namespace Frontline.Presentation.Strategy
         /// <summary>_cards와 같은 순서의 카드별 지역 id.</summary>
         private readonly List<int> _cardRegions = new List<int>();
         private RectTransform _edgeLayer;
+        private OrderArrowView _arrows;
         private RectTransform _regionLayer;
         private RectTransform _cardLayer;
 
@@ -43,6 +44,9 @@ namespace Frontline.Presentation.Strategy
         public IReadOnlyList<UnitCardView> Cards => _cards;
         /// <summary>강조할 선택 부대(화면이 정한다). 배치 중이면 놓을 수 있는 자기 지역에 테두리를 그린다.</summary>
         public int? SelectedUnit { get; set; }
+        /// <summary>명령 목표로 누를 수 있는 지역(화면이 정한다). 테두리로 강조한다.</summary>
+        public IReadOnlyCollection<int> TargetRegions { get; set; }
+        public OrderArrowView Arrows => _arrows;
 
         internal static MapView Create(RectTransform root, MapDef map)
         {
@@ -61,6 +65,7 @@ namespace Frontline.Presentation.Strategy
         private void Build(MapDef map, Vector2 size)
         {
             _edgeLayer = UiFactory.Stretch(UiFactory.CreateRect("Edges", transform));
+            _arrows = OrderArrowView.Create(UiFactory.Stretch(UiFactory.CreateRect("Orders", transform)));
             _regionLayer = UiFactory.Stretch(UiFactory.CreateRect("Regions", transform));
             _cardLayer = UiFactory.Stretch(UiFactory.CreateRect("Units", transform));
 
@@ -87,7 +92,8 @@ namespace Frontline.Presentation.Strategy
                 var owner = state.Owner(r.RegionId);
                 // 배치 중에는 아직 관측이 없다: 자기 지역만 보이는 것으로 그린다.
                 bool fogged = view == null ? owner != player : !view.IsVisible(r.RegionId);
-                bool highlight = deploying && SelectedUnit != null && owner == player;
+                bool highlight = (deploying && SelectedUnit != null && owner == player) ||
+                                 (!deploying && TargetRegions != null && Contains(TargetRegions, r.RegionId));
                 r.SetState(owner, fogged, highlight);
             }
 
@@ -109,8 +115,13 @@ namespace Frontline.Presentation.Strategy
             }
             else
             {
+                bool ordering = session.Phase == MatchPhase.Orders;
                 foreach (var u in state.ActiveUnits(player))
-                    AddCard(u.Region, rows).ShowOwn(u, u.Supplied, SelectedUnit == u.Id);
+                {
+                    var card = AddCard(u.Region, rows);
+                    card.ShowOwn(u, u.Supplied, SelectedUnit == u.Id);
+                    card.SetOrderMark(ordering ? OrderMark(session.PendingOrderFor(u.Id)) : "");
+                }
             }
 
             if (view != null)
@@ -130,6 +141,27 @@ namespace Frontline.Presentation.Strategy
                 var p = new Vector2(rv.Position.x + radius + CardGap, rv.Position.y + (n - 1) * CardRowSpacing * 0.5f - i * CardRowSpacing);
                 UiFactory.Place((RectTransform)_cards[k].transform, p, UnitCardView.Size, new Vector2(0f, 0.5f));
             }
+
+            _arrows.Refresh(session, _regions);
+        }
+
+        /// <summary>카드에 붙는 명령 표시: 방어 = 방패, 보충 = +양, 대기 = …. 이동·포격 지원은 화살표로 보인다.</summary>
+        private static string OrderMark(Order order)
+        {
+            switch (order)
+            {
+                case DefendOrder _: return Strings.DefendMark;
+                case ReinforceOrder r: return Strings.ReinforceMark + r.Amount;
+                case HoldOrder _: return Strings.HoldMark;
+                default: return "";
+            }
+        }
+
+        private static bool Contains(IReadOnlyCollection<int> set, int value)
+        {
+            foreach (int v in set)
+                if (v == value) return true;
+            return false;
         }
 
         private UnitCardView AddCard(int region, int[] rows)

@@ -6,10 +6,18 @@ using UnityEngine.UI;
 
 namespace Frontline.Presentation.Strategy
 {
-    /// <summary>오른쪽 정보 패널: 진영, 턴 "3 / 12", 단계, 남은 시간, 보충 포인트, 상태 메시지, 배치 완료 버튼.</summary>
+    /// <summary>
+    /// 오른쪽 정보 패널: 진영, 턴 "3 / 12", 단계, 남은 시간, 보충 포인트, 상태 메시지,
+    /// 명령 메뉴·턴 결과 자리(MenuArea, ReportArea), 배치 완료 / 준비 완료 버튼, 항복 버튼.
+    /// 항복은 실수로 끝나지 않게 두 번 눌러야 한다(첫 번째 누름 뒤 SurrenderConfirmSeconds 안에 다시).
+    /// </summary>
     public sealed class HudView : MonoBehaviour
     {
-        private const float LineHeight = 44f;
+        private const float LineHeight = 36f;
+        private const float Side = 32f;
+        private const float MenuHeight = 272f;
+        private const float ReportBottom = 186f;
+        private const float SurrenderConfirmSeconds = 3f;
 
         private TMP_Text _faction;
         private TMP_Text _turn;
@@ -18,12 +26,28 @@ namespace Frontline.Presentation.Strategy
         private TMP_Text _points;
         private TMP_Text _status;
         private Button _confirm;
+        private Button _ready;
+        private Button _surrender;
+        private TMP_Text _surrenderLabel;
+        private float _surrenderArmedUntil = -1f;
 
         /// <summary>배치 완료 버튼을 눌렀을 때.</summary>
         public event Action ConfirmDeploymentClicked;
+        /// <summary>준비 완료 버튼을 눌렀을 때.</summary>
+        public event Action ReadyClicked;
+        /// <summary>항복 버튼을 확인까지 두 번 눌렀을 때.</summary>
+        public event Action SurrenderClicked;
 
         public string StatusText => _status.text;
         public bool ConfirmButtonVisible => _confirm.gameObject.activeSelf;
+        public bool ReadyButtonVisible => _ready.gameObject.activeSelf;
+        public bool SurrenderButtonVisible => _surrender.gameObject.activeSelf;
+        public Button ReadyButton => _ready;
+        public Button SurrenderButton => _surrender;
+        /// <summary>명령 메뉴를 놓을 자리.</summary>
+        public RectTransform MenuArea { get; private set; }
+        /// <summary>턴 결과를 놓을 자리.</summary>
+        public RectTransform ReportArea { get; private set; }
 
         internal static HudView Create(RectTransform root)
         {
@@ -31,34 +55,78 @@ namespace Frontline.Presentation.Strategy
             var bg = UiFactory.CreateImage("Background", root, UiFactory.Panel);
             UiFactory.Stretch(bg.rectTransform);
 
-            float y = -40f;
+            float y = -28f;
             var title = view.Line("Title", root, Strings.GameTitle, 34f, ref y);
             title.fontStyle = FontStyles.Bold;
-            y -= 12f;
-            view._faction = view.Line("Faction", root, "", 28f, ref y);
-            view._turn = view.Line("Turn", root, "", 26f, ref y);
-            view._phase = view.Line("Phase", root, "", 26f, ref y);
-            view._time = view.Line("Time", root, "", 26f, ref y);
-            view._points = view.Line("Points", root, "", 26f, ref y);
-            y -= 16f;
+            y -= 6f;
+            view._faction = view.Line("Faction", root, "", 26f, ref y);
+            view._turn = view.Line("Turn", root, "", 24f, ref y);
+            view._phase = view.Line("Phase", root, "", 24f, ref y);
+            view._time = view.Line("Time", root, "", 24f, ref y);
+            view._points = view.Line("Points", root, "", 24f, ref y);
+            y -= 8f;
 
-            view._status = UiFactory.CreateText("Status", root, "", 21f, UiFactory.Text, TextAlignmentOptions.TopLeft);
+            view._status = UiFactory.CreateText("Status", root, "", 20f, UiFactory.Text, TextAlignmentOptions.TopLeft);
             view._status.textWrappingMode = TextWrappingModes.Normal;
-            var s = view._status.rectTransform;
-            s.anchorMin = new Vector2(0f, 0f);
-            s.anchorMax = new Vector2(1f, 1f);
-            s.offsetMin = new Vector2(32f, 140f);
-            s.offsetMax = new Vector2(-32f, y);
+            view._status.overflowMode = TextOverflowModes.Ellipsis;
+            TopBand(view._status.rectTransform, y, 92f);
+            y -= 92f + 10f;
+
+            view.MenuArea = TopBand(UiFactory.CreateRect("OrderMenu", root), y, MenuHeight);
+            y -= MenuHeight + 12f;
+
+            view.ReportArea = UiFactory.CreateRect("Report", root);
+            view.ReportArea.anchorMin = Vector2.zero;
+            view.ReportArea.anchorMax = Vector2.one;
+            view.ReportArea.offsetMin = new Vector2(Side, ReportBottom);
+            view.ReportArea.offsetMax = new Vector2(-Side, y);
 
             view._confirm = UiFactory.CreateButton("ConfirmDeployment", root, Strings.ConfirmDeployment,
                 () => view.ConfirmDeploymentClicked?.Invoke());
-            var b = (RectTransform)view._confirm.transform;
-            b.anchorMin = new Vector2(0f, 0f);
-            b.anchorMax = new Vector2(1f, 0f);
-            b.pivot = new Vector2(0.5f, 0f);
-            b.offsetMin = new Vector2(32f, 40f);
-            b.offsetMax = new Vector2(-32f, 110f);
+            BottomBand((RectTransform)view._confirm.transform, 40f, 70f);
+
+            view._ready = UiFactory.CreateButton("Ready", root, Strings.Ready, () => view.ReadyClicked?.Invoke());
+            BottomBand((RectTransform)view._ready.transform, 40f, 70f);
+            view._ready.gameObject.SetActive(false);
+
+            view._surrender = UiFactory.CreateButton("Surrender", root, Strings.Surrender, view.OnSurrenderPressed);
+            view._surrender.GetComponent<Image>().color = UiFactory.Hex("#7A2E28");
+            view._surrenderLabel = view._surrender.GetComponentInChildren<TMP_Text>();
+            view._surrenderLabel.fontSize = 22f;
+            BottomBand((RectTransform)view._surrender.transform, 122f, 50f);
             return view;
+        }
+
+        private static RectTransform TopBand(RectTransform rt, float top, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(Side, top - height);
+            rt.offsetMax = new Vector2(-Side, top);
+            return rt;
+        }
+
+        private static void BottomBand(RectTransform rt, float bottom, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(Side, bottom);
+            rt.offsetMax = new Vector2(-Side, bottom + height);
+        }
+
+        private void OnSurrenderPressed()
+        {
+            if (Time.unscaledTime <= _surrenderArmedUntil)
+            {
+                _surrenderArmedUntil = -1f;
+                _surrenderLabel.text = Strings.Surrender;
+                SurrenderClicked?.Invoke();
+                return;
+            }
+            _surrenderArmedUntil = Time.unscaledTime + SurrenderConfirmSeconds;
+            _surrenderLabel.text = Strings.SurrenderConfirm;
         }
 
         private TMP_Text Line(string name, RectTransform root, string text, float size, ref float y)
@@ -68,8 +136,8 @@ namespace Frontline.Presentation.Strategy
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(32f, y - LineHeight);
-            rt.offsetMax = new Vector2(-32f, y);
+            rt.offsetMin = new Vector2(Side, y - LineHeight);
+            rt.offsetMax = new Vector2(-Side, y);
             y -= LineHeight;
             return t;
         }
@@ -87,8 +155,20 @@ namespace Frontline.Presentation.Strategy
             _time.text = Strings.TimeLabel + ": " + Strings.TimeOf(session.TimeLeft);
             _points.text = Strings.PointsLabel + ": " + state.Points(player);
 
-            bool deploying = session.Phase == MatchPhase.Deployment;
-            if (_confirm.gameObject.activeSelf != deploying) _confirm.gameObject.SetActive(deploying);
+            bool human = !session.Options.BothAi;
+            SetVisible(_confirm, human && session.Phase == MatchPhase.Deployment);
+            SetVisible(_ready, human && session.Phase == MatchPhase.Orders);
+            SetVisible(_surrender, human && session.Phase != MatchPhase.Finished);
+            if (_surrenderArmedUntil >= 0f && Time.unscaledTime > _surrenderArmedUntil)
+            {
+                _surrenderArmedUntil = -1f;
+                _surrenderLabel.text = Strings.Surrender;
+            }
+        }
+
+        private static void SetVisible(Button b, bool on)
+        {
+            if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on);
         }
 
         public void SetStatus(string message) => _status.text = message ?? "";
