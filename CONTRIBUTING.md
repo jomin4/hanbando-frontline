@@ -88,7 +88,7 @@ balance(data): 기갑 평지 공격 계수 1.5→1.4
 | M6 출시 | `v1.0.0` (이후 수정은 `v1.0.1`처럼 PATCH) |
 
 - 태그는 `main`의 커밋에만 붙이고, 주석 태그(`git tag -a`)를 씁니다.
-- 태그를 붙이면 개발 PC에서 Windows·WebGL 빌드를 만들어 zip으로 GitHub Release에 첨부합니다(`gh release create`).
+- 태그를 붙이면 개발 PC에서 Windows·WebGL 빌드를 만들어 zip으로 GitHub Release에 첨부합니다(`pwsh tools/release.ps1 -Tag vX.Y.Z`).
 - itch.io 업로드 버전(`butler --userversion`)은 태그 버전과 같게 맞춥니다.
 - 게임 내 버전(`ProjectSettings` → `bundleVersion`)도 태그와 같게 맞춥니다.
 

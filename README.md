@@ -4,7 +4,7 @@
 
 - 엔진: Unity 6000.6.11f1 (URP 2D) / C#
 - 출시 목표: [itch.io](https://itch.io) — Windows 다운로드판 + 브라우저(WebGL)판
-- 진행 상태: **M0 기반 세팅 진행 중**
+- 진행 상태: **M0 기반 세팅 완료 (`v0.0.1`)** → 다음은 M1 전략 프로토타입 + 네트워크 시험
 
 ## 문서
 | 문서 | 내용 |
@@ -20,6 +20,7 @@
   dotnet test DotnetTests/Frontline.Core.Tests/Frontline.Core.Tests.csproj
   ```
 - 병합 전 로컬 검사(Unity CLI 필요): `pwsh tools/local-check.ps1`
+- 태그 릴리스(Unity CLI 필요): `pwsh tools/release.ps1 -Tag vX.Y.Z`
 
 개별 명령:
 ```powershell
