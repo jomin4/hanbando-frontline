@@ -45,4 +45,4 @@ New-Zip 'Builds/WebGL' $webZip
 
 # 4. GitHub Release
 gh release create $Tag $winZip $webZip --verify-tag --title $Tag --generate-notes; Assert-Exit 'GitHub Release 생성'
-gh release view $Tag --json url, assets --jq '.url, (.assets[] | "\(.name)  \(.size) bytes")'
+gh release view $Tag --json url,assets --jq '.url, (.assets[] | "\(.name)  \(.size) bytes")'
