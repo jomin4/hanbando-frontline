@@ -1,0 +1,26 @@
+# 한반도 전선 (가제)
+
+한반도 지도 위에서 **같은 병력으로 시작한 두 플레이어**가 배치와 기동으로 수 싸움을 하고, 부대가 맞붙으면 **두 사람이 직접 그 전투에 들어가 실시간으로 지휘하며 싸우는** 1대1 전략 게임입니다.
+
+- 엔진: Unity 6000.6.11f1 (URP 2D) / C#
+- 출시 목표: [itch.io](https://itch.io) — Windows 다운로드판 + 브라우저(WebGL)판
+- 진행 상태: **M0 기반 세팅 진행 중**
+
+## 문서
+| 문서 | 내용 |
+|---|---|
+| [기획서](docs/superpowers/specs/2026-12-03-hanbando-frontline-design.md) | 게임 규칙, 범위, 마일스톤, 기술 구조 |
+| [M0 작업 계획](docs/superpowers/plans/2026-12-03-m0-foundation.md) | 기반 세팅 단계별 계획 |
+| [개발 환경](docs/개발환경.md) | 개발 PC와 도구 구성 |
+| [크레딧](docs/credits.md) | 외부 에셋 출처와 라이선스 |
+
+## 빌드 (Unity CLI)
+```powershell
+unity test . --mode EditMode
+unity build . --profile Windows -o Builds/Windows/HanbandoFrontline.exe
+unity build . --profile WebGL -o Builds/WebGL
+```
+> 빌드 프로필은 M0 Task 5에서 추가됩니다.
+
+## 라이선스
+미정 (출시 전 결정)
