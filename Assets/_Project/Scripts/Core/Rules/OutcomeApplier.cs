@@ -147,6 +147,28 @@ namespace Frontline.Core
                     cut.Add(id);
             foreach (int id in cut) MarkRetreat(id, pos[id], pos, placement, baseRegion);
 
+            //    출발지가 StackLimit을 넘으면(떠난 자리에 다른 아군이 들어온 경우) 돌아오지 않는 부대(남은 부대·들어온 부대)가
+            //    자리를 지키고, 돌아오는 부대가 (전력 내림차순, id 오름차순)으로 남은 자리를 차지한다. 자리가 없는 부대는
+            //    복귀가 막힌 것으로 보고 출발지 기준으로 후퇴한다. 한 스냅샷에서 지역 id 오름차순으로 판정한다.
+            int limit = s.Scenario.Rules.StackLimit;
+            var overflow = new List<int>();
+            for (int r = 0; r < s.Scenario.Map.RegionCount; r++)
+                foreach (Faction f in new[] { Faction.Blue, Faction.Red })
+                {
+                    int staying = 0;
+                    var returners = new List<int>();
+                    for (int id = 0; id < n; id++)
+                    {
+                        if (pos[id] != r || s.Unit(id).Faction != f) continue;
+                        if (placement[id] == Placement.Returning) returners.Add(id);
+                        else staying++;
+                    }
+                    if (staying + returners.Count <= limit) continue;
+                    returners.Sort((a, b) => CompareRetreatOrder(s, a, b));
+                    for (int k = Math.Max(0, limit - staying); k < returners.Count; k++) overflow.Add(returners[k]);
+                }
+            foreach (int id in overflow) MarkRetreat(id, pos[id], pos, placement, baseRegion);
+
             // 5) 후퇴: 양 진영 전체를 (전력 내림차순, id 오름차순)으로 하나씩. 놓을 때마다 위치에 반영.
             var battleRegions = new bool[s.Scenario.Map.RegionCount];
             foreach (var e in engagements)
@@ -155,11 +177,7 @@ namespace Frontline.Core
             var queue = new List<int>();
             for (int id = 0; id < n; id++)
                 if (placement[id] == Placement.Retreat) queue.Add(id);
-            queue.Sort((a, b) =>
-            {
-                int c = s.Unit(b).Strength.CompareTo(s.Unit(a).Strength);
-                return c != 0 ? c : a.CompareTo(b);
-            });
+            queue.Sort((a, b) => CompareRetreatOrder(s, a, b));
 
             var annihilated = new List<int>();
             foreach (int id in queue)
@@ -177,7 +195,7 @@ namespace Frontline.Core
                 }
             }
 
-            CheckNoSharedRegion(s, pos);
+            CheckInvariants(s, pos, limit);
 
             // 상태에 반영
             for (int id = 0; id < n; id++)
@@ -232,8 +250,18 @@ namespace Frontline.Core
             return false;
         }
 
-        /// <summary>규칙 구현이 맞다면 일어나지 않는다. 잘못된 입력(서로 맞지 않는 이동·교전)이면 상태를 쓰기 전에 멈춘다.</summary>
-        private static void CheckNoSharedRegion(GameState s, int[] pos)
+        /// <summary>전력 내림차순, 같으면 id 오름차순.</summary>
+        private static int CompareRetreatOrder(GameState s, int a, int b)
+        {
+            int c = s.Unit(b).Strength.CompareTo(s.Unit(a).Strength);
+            return c != 0 ? c : a.CompareTo(b);
+        }
+
+        /// <summary>
+        /// 규칙 구현이 맞다면 일어나지 않는다(양 진영 공존, 진영별 StackLimit 초과).
+        /// 잘못된 입력(서로 맞지 않는 이동·교전)이면 위치를 쓰기 전에 멈춘다.
+        /// </summary>
+        private static void CheckInvariants(GameState s, int[] pos, int limit)
         {
             var seen = new int[s.Scenario.Map.RegionCount, 2];
             for (int id = 0; id < pos.Length; id++)
@@ -243,6 +271,8 @@ namespace Frontline.Core
                 seen[pos[id], f]++;
                 if (seen[pos[id], 1 - f] > 0)
                     throw new InvalidOperationException("both factions would share region " + pos[id]);
+                if (seen[pos[id], f] > limit)
+                    throw new InvalidOperationException("stack limit exceeded in region " + pos[id]);
             }
         }
     }

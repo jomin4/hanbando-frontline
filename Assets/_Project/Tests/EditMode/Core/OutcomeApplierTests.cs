@@ -9,7 +9,7 @@ namespace Frontline.Tests.EditMode
     public class OutcomeApplierTests
     {
         // 부대(보병 4, 기갑 1, 포병 1): 청 0~3 보병 / 4 기갑 / 5 포병, 홍 6~9 보병 / 10 기갑 / 11 포병
-        private const int B0 = 0, B1 = 1, B2 = 2, BArt = 5;
+        private const int B0 = 0, B1 = 1, B2 = 2, B3 = 3, BArt = 5;
         private const int R0 = 6, R1 = 7, R2 = 8, R3 = 9, RArm = 10, RArt = 11;
 
         // ---------------------------------------------------------------- 지도
@@ -184,6 +184,16 @@ namespace Frontline.Tests.EditMode
             }
             foreach (var u in s.Units)
                 if (!u.IsAlive) Assert.That(u.Region, Is.EqualTo(-1), "dead unit still on map: " + u.Id);
+            AssertStackLimit(s);
+        }
+
+        private static void AssertStackLimit(GameState s)
+        {
+            int limit = s.Scenario.Rules.StackLimit;
+            for (int r = 0; r < s.Scenario.Map.RegionCount; r++)
+                foreach (var f in new[] { Faction.Blue, Faction.Red })
+                    Assert.That(s.UnitsAt(r).Count(u => u.Faction == f), Is.LessThanOrEqualTo(limit),
+                        f + " over stack limit in region " + r);
         }
 
         // ---------------------------------------------------------------- 상황들
@@ -265,6 +275,19 @@ namespace Frontline.Tests.EditMode
                 .Move(B0, Fr)
                 .Attack(Fr, Faction.Red, Faction.Blue, new[] { B0 }, new[] { R0, R1 }, R0, 100, R1, 30);
 
+        // ba에 청 0·1·2. 청 0이 fr 공격에 지는 사이 청 3이 bb→ba로 들어옴(청 0이 떠나므로 명령 검증 통과)
+        private static Case ReturnToFullOriginCase()
+            => new Case(BasicMap()).At(Ba, B0, B1, B2).At(Bb, B3).At(Fr, R0)
+                .Move(B0, Fr).Move(B3, Ba)
+                .Attack(Fr, Faction.Red, Faction.Red, new[] { B0 }, new[] { R0 }, B0, 30, R0, 10);
+
+        // ba에 청 0(전력 40)·1(전력 90)·2. 0·1이 함께 fr 공격에 지고 청 3이 bb→ba로 들어옴 → 남는 자리 1개
+        private static Case TwoReturnersOneSlotCase()
+            => new Case(BasicMap()).At(Ba, B0, B1, B2).At(Bb, B3).At(Fr, R0)
+                .Strength(B0, 40).Strength(B1, 90)
+                .Move(B0, Fr).Move(B1, Fr).Move(B3, Ba)
+                .Attack(Fr, Faction.Red, Faction.Red, new[] { B0, B1 }, new[] { R0 });
+
         // 청 0이 fr 공격, 청 포병 5(bb)와 홍 포병 11(rhq)이 각각 지원
         private static Case SupportCase(Faction winner)
             => new Case(BasicMap()).At(Ba, B0).At(Bb, BArt).At(Fr, R0).At(RHq, RArt)
@@ -289,6 +312,8 @@ namespace Frontline.Tests.EditMode
             yield return ZeroStrengthCase;
             yield return () => SupportCase(Faction.Blue);
             yield return () => SupportCase(Faction.Red);
+            yield return ReturnToFullOriginCase;
+            yield return TwoReturnersOneSlotCase;
         }
 
         // ---------------------------------------------------------------- 테스트
@@ -373,6 +398,34 @@ namespace Frontline.Tests.EditMode
             Assert.That(Moves(r), Is.EqualTo("0:1>0 10:4>1"));
             Assert.That(r.Engagements[0].Retreated, Is.EqualTo(new[] { B0 }));
             Assert.That(r.Engagements[0].Destroyed, Is.Empty);
+            AssertNoSharedRegion(c.S);
+        }
+
+        [Test]
+        public void ReturnToFullOrigin_RetreatsInstead()
+        {
+            var c = ReturnToFullOriginCase();
+            var r = c.Apply();
+
+            // 남아 있던 1·2와 들어온 3이 자리를 지키고, 돌아온 0은 ba 기준으로 후퇴: bhq(거리 0)
+            Assert.That(c.S.UnitsAt(Ba).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { B1, B2, B3 }));
+            Assert.That(Region(c, B0), Is.EqualTo(BHq));
+            Assert.That(Region(c, R0), Is.EqualTo(Fr));
+            Assert.That(Moves(r), Is.EqualTo("0:1>0 3:2>1"));
+            Assert.That(r.Engagements[0].Retreated, Is.EqualTo(new[] { B0 }));
+            Assert.That(r.Engagements[0].Destroyed, Is.Empty);
+            AssertNoSharedRegion(c.S);
+        }
+
+        [Test]
+        public void ReturnToFullOrigin_StrongerReturnerKeepsSlot()
+        {
+            var c = TwoReturnersOneSlotCase();
+            var r = c.Apply();
+
+            Assert.That(c.S.UnitsAt(Ba).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { B1, B2, B3 }));
+            Assert.That(Region(c, B0), Is.EqualTo(BHq));
+            Assert.That(r.Engagements[0].Retreated, Is.EqualTo(new[] { B0 }));
             AssertNoSharedRegion(c.S);
         }
 
