@@ -49,7 +49,7 @@ namespace Frontline.Presentation.Strategy
                 Debug.LogError("[Frontline] StrategyScreen has no scenario.");
                 return;
             }
-            var options = NextOptions ?? new SessionOptions { Seed = (ulong)DateTime.UtcNow.Ticks };
+            var options = NextOptions ?? new SessionOptions { Seed = SessionOptions.NewSeed() };
             Begin(ScenarioConverter.ToCore(scenario), options);
         }
 
@@ -214,16 +214,14 @@ namespace Frontline.Presentation.Strategy
             _result.Show(result, Session.PlayerFaction);
         }
 
-        private void OnConfirmClicked()
-        {
-            if (Session.Phase == MatchPhase.Deployment) Session.ConfirmDeployment();
-        }
+        // 단계를 넘기는 버튼은 세션의 보호 시간(단계·턴 변화 뒤 0.5초)이 지나야 먹는다: 더블 클릭 방지.
+        private void OnConfirmClicked() => Session.RequestConfirmDeployment();
 
         private void OnReadyClicked()
         {
-            if (Session.Phase != MatchPhase.Orders || Session.Options.BothAi) return;
+            if (!Session.CanAdvanceByInput || Session.Phase != MatchPhase.Orders || Session.Options.BothAi) return;
             _input.Reset();
-            Session.Ready();
+            Session.RequestReady();
         }
 
         private void OnSurrenderClicked()
@@ -232,11 +230,20 @@ namespace Frontline.Presentation.Strategy
             Session.Surrender();
         }
 
-        /// <summary>같은 설정(SessionOptions 그대로, 시드 포함)으로 Strategy 씬을 다시 연다.</summary>
+        /// <summary>같은 설정에 새 시드(시간 기반)로 Strategy 씬을 다시 연다.</summary>
         private void OnRestartClicked()
         {
-            NextOptions = Session.Options;
+            NextOptions = RetryOptions(Session.Options);
             SceneManager.LoadScene(SceneNames.Strategy);
+        }
+
+        /// <summary>다시 하기 설정: 진영·AI 대 AI 여부는 그대로, 시드만 새로(이전 시드와 반드시 다름).</summary>
+        public static SessionOptions RetryOptions(SessionOptions previous)
+        {
+            if (previous == null) throw new ArgumentNullException(nameof(previous));
+            ulong seed = SessionOptions.NewSeed();
+            if (seed == previous.Seed) seed = unchecked(seed + 1);
+            return new SessionOptions { PlayerFaction = previous.PlayerFaction, BothAi = previous.BothAi, Seed = seed };
         }
 
         private void OnMainMenuClicked() => SceneManager.LoadScene(SceneNames.Boot);

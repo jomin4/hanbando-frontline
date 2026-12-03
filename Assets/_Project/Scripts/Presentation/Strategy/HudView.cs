@@ -9,7 +9,8 @@ namespace Frontline.Presentation.Strategy
     /// <summary>
     /// 오른쪽 정보 패널: 진영, 턴 "3 / 12", 단계, 남은 시간, 보충 포인트, 상태 메시지,
     /// 명령 메뉴·턴 결과 자리(MenuArea, ReportArea), 배치 완료 / 준비 완료 버튼, 항복 버튼.
-    /// 항복은 실수로 끝나지 않게 두 번 눌러야 한다(첫 번째 누름 뒤 SurrenderConfirmSeconds 안에 다시).
+    /// 항복은 실수로 끝나지 않게 두 번 눌러야 한다: 두 번째 누름은 첫 누름 뒤 SurrenderMinGapSeconds 이후,
+    /// SurrenderConfirmSeconds 안이어야 한다(더블 클릭 한 번으로는 항복하지 않는다).
     /// </summary>
     public sealed class HudView : MonoBehaviour
     {
@@ -18,6 +19,7 @@ namespace Frontline.Presentation.Strategy
         private const float MenuHeight = 272f;
         private const float ReportBottom = 186f;
         private const float SurrenderConfirmSeconds = 3f;
+        public const float SurrenderMinGapSeconds = 0.3f;
 
         private TMP_Text _faction;
         private TMP_Text _turn;
@@ -29,7 +31,8 @@ namespace Frontline.Presentation.Strategy
         private Button _ready;
         private Button _surrender;
         private TMP_Text _surrenderLabel;
-        private float _surrenderArmedUntil = -1f;
+        /// <summary>첫 누름 시각. 확인 대기 중이 아니면 음수.</summary>
+        private float _surrenderArmedAt = -1f;
 
         /// <summary>배치 완료 버튼을 눌렀을 때.</summary>
         public event Action ConfirmDeploymentClicked;
@@ -44,6 +47,9 @@ namespace Frontline.Presentation.Strategy
         public bool SurrenderButtonVisible => _surrender.gameObject.activeSelf;
         public Button ReadyButton => _ready;
         public Button SurrenderButton => _surrender;
+        public Button ConfirmButton => _confirm;
+        /// <summary>항복 확인에 쓰는 시계(초). 기본은 Time.unscaledTime. 테스트가 바꿔 끼울 수 있다.</summary>
+        public Func<float> Clock { get; set; } = () => Time.unscaledTime;
         /// <summary>명령 메뉴를 놓을 자리.</summary>
         public RectTransform MenuArea { get; private set; }
         /// <summary>턴 결과를 놓을 자리.</summary>
@@ -118,14 +124,20 @@ namespace Frontline.Presentation.Strategy
 
         private void OnSurrenderPressed()
         {
-            if (Time.unscaledTime <= _surrenderArmedUntil)
+            float now = Clock();
+            if (_surrenderArmedAt >= 0f)
             {
-                _surrenderArmedUntil = -1f;
-                _surrenderLabel.text = Strings.Surrender;
-                SurrenderClicked?.Invoke();
-                return;
+                float since = now - _surrenderArmedAt;
+                if (since < SurrenderMinGapSeconds) return; // 더블 클릭의 두 번째 누름: 무시(확인 대기 유지)
+                if (since <= SurrenderConfirmSeconds)
+                {
+                    _surrenderArmedAt = -1f;
+                    _surrenderLabel.text = Strings.Surrender;
+                    SurrenderClicked?.Invoke();
+                    return;
+                }
             }
-            _surrenderArmedUntil = Time.unscaledTime + SurrenderConfirmSeconds;
+            _surrenderArmedAt = now;
             _surrenderLabel.text = Strings.SurrenderConfirm;
         }
 
@@ -159,9 +171,9 @@ namespace Frontline.Presentation.Strategy
             SetVisible(_confirm, human && session.Phase == MatchPhase.Deployment);
             SetVisible(_ready, human && session.Phase == MatchPhase.Orders);
             SetVisible(_surrender, human && session.Phase != MatchPhase.Finished);
-            if (_surrenderArmedUntil >= 0f && Time.unscaledTime > _surrenderArmedUntil)
+            if (_surrenderArmedAt >= 0f && Clock() - _surrenderArmedAt > SurrenderConfirmSeconds)
             {
-                _surrenderArmedUntil = -1f;
+                _surrenderArmedAt = -1f;
                 _surrenderLabel.text = Strings.Surrender;
             }
         }

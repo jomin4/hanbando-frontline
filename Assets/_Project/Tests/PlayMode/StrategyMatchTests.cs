@@ -141,6 +141,7 @@ namespace Frontline.Tests.PlayMode
             Assert.That(map.CardFor(1).OrderMarkText, Is.EqualTo(Strings.DefendMark), "방어 표시가 없음");
 
             Assert.That(screen.Hud.ReadyButtonVisible, Is.True);
+            screen.Session.Tick(StrategySession.AdvanceGuardSeconds + 0.1f); // 단계 변화 직후 보호 시간이 지난 뒤
             screen.Hud.ReadyButton.onClick.Invoke();
             yield return null;
 
@@ -158,9 +159,12 @@ namespace Frontline.Tests.PlayMode
             var screen = Object.FindAnyObjectByType<StrategyScreen>();
             screen.Begin(TestScenarios.WithIsland(), new SessionOptions { PlayerFaction = Faction.Blue, Seed = 1 });
             yield return null;
+            float now = 100f;
+            screen.Hud.Clock = () => now;
 
             screen.Hud.SurrenderButton.onClick.Invoke();
             Assert.That(screen.Session.Phase, Is.EqualTo(MatchPhase.Deployment), "한 번 누르면 항복하지 않아야 함");
+            now += 1f; // 확인 창(0.3~3초) 안의 두 번째 누름
             screen.Hud.SurrenderButton.onClick.Invoke();
             yield return null;
 
