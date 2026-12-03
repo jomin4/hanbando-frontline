@@ -5,7 +5,9 @@
         "Frontline.Core",
         "Frontline.Data",
         "Frontline.Presentation",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

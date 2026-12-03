@@ -6,7 +6,8 @@
         "Frontline.Data",
         "Frontline.Battle",
         "Unity.TextMeshPro",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
