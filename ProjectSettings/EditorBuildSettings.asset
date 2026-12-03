@@ -7,6 +7,9 @@ EditorBuildSettings:
   m_Scenes:
   - enabled: 1
     path: Assets/_Project/Scenes/Boot.unity
-    guid: 00000000000000000000000000000000
+    guid: 39b54e77e586e6e459c04afdb7bc1b41
+  - enabled: 1
+    path: Assets/_Project/Scenes/Strategy.unity
+    guid: f39f0532edeb0ab44b243ff9f7f5bd62
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

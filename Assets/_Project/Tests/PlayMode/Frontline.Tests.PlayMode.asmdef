@@ -3,6 +3,7 @@
     "rootNamespace": "Frontline.Tests.PlayMode",
     "references": [
         "Frontline.Core",
+        "Frontline.Data",
         "Frontline.Presentation",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
