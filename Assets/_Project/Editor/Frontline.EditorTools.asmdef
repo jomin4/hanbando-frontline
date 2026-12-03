@@ -1,0 +1,20 @@
+{
+    "name": "Frontline.EditorTools",
+    "rootNamespace": "Frontline.EditorTools",
+    "references": [
+        "Frontline.Core",
+        "Frontline.Presentation",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

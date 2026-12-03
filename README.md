@@ -16,11 +16,16 @@
 
 ## 빌드 (Unity CLI)
 ```powershell
-unity test . --mode EditMode
+unity test . --mode EditMode -o test-results-editmode.xml
+unity test . --mode PlayMode -o test-results-playmode.xml
 unity build . --profile Windows -o Builds/Windows/HanbandoFrontline.exe
 unity build . --profile WebGL -o Builds/WebGL
 ```
-> 빌드 프로필은 M0 Task 5에서 추가됩니다.
+- 빌드 프로필: `Assets/Settings/Build Profiles/` (`Windows`, `WebGL`)
+- 부트 씬과 한국어 폰트 에셋은 에디터 메뉴 `Frontline/Dev/...` 또는 배치 모드로 다시 만들 수 있습니다.
+  ```powershell
+  unity run . -- -executeMethod Frontline.EditorTools.BootSceneBuilder.Build
+  ```
 
 ## 라이선스
 미정 (출시 전 결정)
