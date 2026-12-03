@@ -1,0 +1,12 @@
+<Project>
+  <!-- Unity 밖에서 엔진 비의존 코드를 빌드·테스트하는 프로젝트들의 공통 설정.
+       LangVersion은 Unity 6의 C# 9에 맞춰, 여기서 컴파일되는 코드가 Unity에서도 컴파일되게 한다. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+</Project>

@@ -376,6 +376,10 @@
   - `unity ci`로 Personal 라이선스 CI 인증이 안 되면 **GameCI**(game-ci/unity-builder, unity-test-runner)를 대안으로 씁니다.
   - PR마다: EditMode 테스트 + Windows 빌드 (공개 저장소라 러너 시간 제한 없음)
   - 태그를 붙일 때: 두 타깃 모두 빌드하고 GitHub Release에 산출물 첨부
+  - **변경(2026-12-03, M0 Task 7)**: 두 방법 모두 Unity 6 Personal로는 클라우드에서 라이선스를 활성화할 수 없음을 확인했습니다. `unity ci`는 유료 시리얼이 필요하고, GameCI의 .ulf 활성화는 Unity 서버가 `TimeStamp validation failed`로 거부합니다(game-ci/unity-test-runner#336, 미해결). 그래서 다음처럼 나눕니다.
+    - 클라우드 CI(`test`): Unity 없이 .NET으로 `Frontline.Core`와 EditMode 테스트를 검사합니다. 8.1의 규칙 분리 덕분에 가능합니다.
+    - 개발 PC(`tools/local-check.ps1`): PlayMode 테스트와 Windows 빌드를 병합 전에 돌립니다. 태그를 붙일 때의 Windows·WebGL 빌드와 Release 첨부도 개발 PC에서 합니다.
+    - 업스트림 문제가 풀리면 Unity 작업을 클라우드 CI로 되돌립니다.
 - 배포는 butler로 itch.io에 올립니다. 채널은 `windows`, `html`이고 `--userversion`에 태그 버전을 넣습니다. 처음엔 수동으로 올리고, M6에서 자동화를 검토합니다.
 
 ---

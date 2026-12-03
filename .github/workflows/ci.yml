@@ -1,0 +1,52 @@
+# 한반도 전선 CI
+#
+# 클라우드 CI는 Unity 없이 .NET으로 게임 규칙(Frontline.Core)과 EditMode 테스트를 검사한다.
+#
+# Unity 에디터를 쓰는 검사(PlayMode 테스트, Windows·WebGL 빌드)는 개발 PC에서 Unity CLI로 돌린다.
+#   - Unity 6 + Personal 라이선스는 현재 클라우드 러너에서 활성화할 수 없다.
+#     `unity ci init` 워크플로는 유료 라이선스 시리얼이 필요하고,
+#     GameCI의 .ulf 파일 활성화는 Unity 서버가 'TimeStamp validation failed'(400)로 거부한다
+#     (game-ci/unity-test-runner#336, 2026-12 기준 미해결).
+#   - 이 문제가 풀리면 Unity 작업을 이 파일에 다시 추가한다.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Core + EditMode 테스트 (.NET)
+        run: >
+          dotnet test DotnetTests/Frontline.Core.Tests/Frontline.Core.Tests.csproj
+          --logger "trx;LogFileName=core-tests.trx"
+          --results-directory DotnetTests/TestResults
+
+      - name: 테스트 결과 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: DotnetTests/TestResults
+          if-no-files-found: warn

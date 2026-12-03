@@ -14,7 +14,14 @@
 | [개발 환경](docs/개발환경.md) | 개발 PC와 도구 구성 |
 | [크레딧](docs/credits.md) | 외부 에셋 출처와 라이선스 |
 
-## 빌드 (Unity CLI)
+## 검사와 빌드
+- 클라우드 CI(`test`): Unity 없이 .NET으로 게임 규칙과 EditMode 테스트를 검사합니다.
+  ```powershell
+  dotnet test DotnetTests/Frontline.Core.Tests/Frontline.Core.Tests.csproj
+  ```
+- 병합 전 로컬 검사(Unity CLI 필요): `pwsh tools/local-check.ps1`
+
+개별 명령:
 ```powershell
 unity test . --mode EditMode -o test-results-editmode.xml
 unity test . --mode PlayMode -o test-results-playmode.xml

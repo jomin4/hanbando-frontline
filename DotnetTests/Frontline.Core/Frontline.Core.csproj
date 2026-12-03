@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Assets/_Project/Scripts/Core 소스를 그대로 컴파일한다(복사본 없음). asmdef Frontline.Core와 같은 이름. -->
+  <PropertyGroup>
+    <AssemblyName>Frontline.Core</AssemblyName>
+    <RootNamespace>Frontline.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
+  </ItemGroup>
+</Project>
