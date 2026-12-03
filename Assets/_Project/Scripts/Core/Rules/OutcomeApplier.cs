@@ -147,25 +147,28 @@ namespace Frontline.Core
                     cut.Add(id);
             foreach (int id in cut) MarkRetreat(id, pos[id], pos, placement, baseRegion);
 
-            //    출발지가 StackLimit을 넘으면(떠난 자리에 다른 아군이 들어온 경우) 돌아오지 않는 부대(남은 부대·들어온 부대)가
-            //    자리를 지키고, 돌아오는 부대가 (전력 내림차순, id 오름차순)으로 남은 자리를 차지한다. 자리가 없는 부대는
-            //    복귀가 막힌 것으로 보고 출발지 기준으로 후퇴한다. 한 스냅샷에서 지역 id 오름차순으로 판정한다.
+            //    지역이 StackLimit을 넘으면 자리를 다툰다. 다투는 부대 = 돌아오는 부대(떠난 자리에 다른 아군이 들어온 경우)와
+            //    정지 지역에 들어간 정지 기갑(명령 검증은 기갑을 최종 목적지에서만 세므로 정지 지역은 검사되지 않았다).
+            //    그 밖의 부대(남은 부대·들어온 부대)가 자리를 지키고, 다투는 부대가 (전력 내림차순, id 오름차순)으로 남은 자리를
+            //    차지한다. 자리가 없는 부대는 그 지역(돌아오는 부대는 출발지, 정지 기갑은 정지 지역)을 기준으로 후퇴한다.
+            //    한 스냅샷에서 지역 id 오름차순으로 판정한다.
             int limit = s.Scenario.Rules.StackLimit;
             var overflow = new List<int>();
             for (int r = 0; r < s.Scenario.Map.RegionCount; r++)
                 foreach (Faction f in new[] { Faction.Blue, Faction.Red })
                 {
                     int staying = 0;
-                    var returners = new List<int>();
+                    var contenders = new List<int>();
                     for (int id = 0; id < n; id++)
                     {
                         if (pos[id] != r || s.Unit(id).Faction != f) continue;
-                        if (placement[id] == Placement.Returning) returners.Add(id);
+                        if (placement[id] == Placement.Returning || IsStoppedArmorAtStop(moves, id, pos[id]))
+                            contenders.Add(id);
                         else staying++;
                     }
-                    if (staying + returners.Count <= limit) continue;
-                    returners.Sort((a, b) => CompareRetreatOrder(s, a, b));
-                    for (int k = Math.Max(0, limit - staying); k < returners.Count; k++) overflow.Add(returners[k]);
+                    if (staying + contenders.Count <= limit) continue;
+                    contenders.Sort((a, b) => CompareRetreatOrder(s, a, b));
+                    for (int k = Math.Max(0, limit - staying); k < contenders.Count; k++) overflow.Add(contenders[k]);
                 }
             foreach (int id in overflow) MarkRetreat(id, pos[id], pos, placement, baseRegion);
 
@@ -186,12 +189,12 @@ namespace Frontline.Core
                 if (to >= 0)
                 {
                     pos[id] = to;
-                    retreated[engagementOf[id]].Add(id);
+                    if (engagementOf[id] >= 0) retreated[engagementOf[id]].Add(id);
                 }
                 else
                 {
                     annihilated.Add(id);
-                    destroyed[engagementOf[id]].Add(id);
+                    if (engagementOf[id] >= 0) destroyed[engagementOf[id]].Add(id);
                 }
             }
 
@@ -226,6 +229,10 @@ namespace Frontline.Core
             }
             return new ApplyReport(unitMoves, results);
         }
+
+        /// <summary>정지한 기갑이 정지 지역(= 목적지)에 놓였는지. 교전 없이 들어갔든 승자로 들어갔든 같다.</summary>
+        private static bool IsStoppedArmorAtStop(IReadOnlyDictionary<int, PlannedMove> moves, int id, int region)
+            => moves.TryGetValue(id, out var m) && m.Stopped && m.Destination == region;
 
         private static EngagementSide[] Sides(Engagement e) => new[] { e.Blue, e.Red };
 

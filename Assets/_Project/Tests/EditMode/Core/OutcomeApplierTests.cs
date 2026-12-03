@@ -430,6 +430,58 @@ namespace Frontline.Tests.EditMode
         }
 
         [Test]
+        public void StoppedArmor_IntoFullOwnRegion_RetreatsInstead()
+        {
+            // 엇갈리는 기갑(거울 배치): 청 기갑 3·4 xb→[m,k], 홍 기갑 8·9 xr→[k,m]. 서로의 최종 목적지가
+            // 상대의 첫 칸이라 반복 규칙으로 모두 첫 칸에서 정지한다. m에는 청 0·1이 남고 청 2가 mb→m,
+            // k에는 홍 5·6이 남고 홍 7이 mr→k. 명령 검증은 기갑을 최종 목적지에서만 세므로 모두 통과한다.
+            // 지역: bhq0 xb1 mb2 m3 (청) / k4 xr5 mr6 rhq7 (홍)
+            var map = new MapBuilder()
+                .Region("bhq", Terrain.Plains, Faction.Blue, hq: true)
+                .Region("xb", Terrain.Plains, Faction.Blue)
+                .Region("mb", Terrain.Plains, Faction.Blue)
+                .Region("m", Terrain.Plains, Faction.Blue)
+                .Region("k", Terrain.Plains, Faction.Red)
+                .Region("xr", Terrain.Plains, Faction.Red)
+                .Region("mr", Terrain.Plains, Faction.Red)
+                .Region("rhq", Terrain.Plains, Faction.Red, hq: true)
+                .Edge("bhq", "xb").Edge("bhq", "mb").Edge("xb", "m").Edge("mb", "m")
+                .Edge("m", "k")
+                .Edge("k", "xr").Edge("k", "mr").Edge("xr", "rhq").Edge("mr", "rhq")
+                .Build();
+            const int xb = 1, mb = 2, m = 3, k = 4, xr = 5, mr = 6;
+            // 보병 3, 기갑 2, 포병 0: 청 0~2 보병 / 3·4 기갑, 홍 5~7 보병 / 8·9 기갑
+            var s = GameState.CreateInitial(TestScenario.Create(map, infantry: 3, armor: 2, artillery: 0));
+            foreach (var (unit, region) in new[] { (0, m), (1, m), (2, mb), (3, xb), (4, xb),
+                                                   (5, k), (6, k), (7, mr), (8, xr), (9, xr) })
+                TestState.Place(s, unit, region);
+
+            var blue = new OrderSet(Faction.Blue, new Order[]
+                { new MoveOrder(2, new[] { m }), new MoveOrder(3, new[] { m, k }), new MoveOrder(4, new[] { m, k }) });
+            var red = new OrderSet(Faction.Red, new Order[]
+                { new MoveOrder(7, new[] { k }), new MoveOrder(8, new[] { k, m }), new MoveOrder(9, new[] { k, m }) });
+            Assert.That(OrderValidator.Sanitize(s, blue).Orders.Count, Is.EqualTo(3));
+            Assert.That(OrderValidator.Sanitize(s, red).Orders.Count, Is.EqualTo(3));
+
+            var moves = MovementPlanner.Plan(s, blue, red);
+            foreach (int armor in new[] { 3, 4, 8, 9 }) Assert.That(moves[armor].Stopped, Is.True);
+            var engagements = EngagementFinder.Find(s, blue, red, moves);
+            Assert.That(engagements, Is.Empty);
+
+            var r = OutcomeApplier.Apply(s, moves, engagements, new BattleOutcome[0]);
+
+            // 정지한 기갑이 아닌 부대가 자리를 지키고, 정지한 기갑은 정지 지역 기준으로 후퇴해 비워 둔 출발지로 간다
+            Assert.That(s.UnitsAt(m).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { 0, 1, 2 }));
+            Assert.That(s.UnitsAt(k).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { 5, 6, 7 }));
+            Assert.That(s.UnitsAt(xb).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { 3, 4 }));
+            Assert.That(s.UnitsAt(xr).Select(u => u.Id).ToArray(), Is.EqualTo(new[] { 8, 9 }));
+            Assert.That(Moves(r), Is.EqualTo("2:2>3 7:6>4"));
+            Assert.That(s.UnitsAt(mb), Is.Empty);
+            Assert.That(s.UnitsAt(mr), Is.Empty);
+            AssertNoSharedRegion(s);
+        }
+
+        [Test]
         public void MeetingWinner_BlockedByEnemyStayer_StaysHome()
         {
             var c = MeetingBlockedCase();

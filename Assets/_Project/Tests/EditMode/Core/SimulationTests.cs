@@ -29,7 +29,6 @@ namespace Frontline.Tests.EditMode
         public void Invariants_HoldEveryTurn()
         {
             var sc = MiniFront();
-            var rules = sc.Rules;
             int checkedTurns = 0;
             for (ulong seed = 1; seed <= 20; seed++)
             {
@@ -45,21 +44,7 @@ namespace Frontline.Tests.EditMode
                     {
                         string at = "seed " + seed + " turn " + s.Turn + ": ";
                         checkedTurns++;
-                        var count = new int[2, sc.Map.RegionCount];
-                        foreach (var u in s.Units)
-                        {
-                            Assert.That(u.Strength, Is.InRange(0, u.MaxStrength), at + "strength of unit " + u.Id);
-                            if (!u.IsAlive) Assert.AreEqual(-1, u.Region, at + "destroyed unit " + u.Id + " keeps a region");
-                            if (u.IsActive) count[(int)u.Faction, u.Region]++;
-                        }
-                        for (int r = 0; r < sc.Map.RegionCount; r++)
-                        {
-                            Assert.IsFalse(count[0, r] > 0 && count[1, r] > 0, at + "both factions in region " + r);
-                            Assert.LessOrEqual(count[0, r], rules.StackLimit, at + "blue stack in region " + r);
-                            Assert.LessOrEqual(count[1, r], rules.StackLimit, at + "red stack in region " + r);
-                        }
-                        Assert.GreaterOrEqual(s.Points(Faction.Blue), 0, at + "blue points");
-                        Assert.GreaterOrEqual(s.Points(Faction.Red), 0, at + "red points");
+                        Invariants.Check(sc, s, at);
                     });
                 }
             }
