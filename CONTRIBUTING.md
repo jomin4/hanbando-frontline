@@ -71,6 +71,7 @@ balance(data): 기갑 평지 공격 계수 1.5→1.4
 - CI 체크 `test`(Unity 없이 .NET으로 Core·EditMode 테스트)가 통과해야 병합할 수 있습니다.
 - Unity 에디터가 필요한 검사(PlayMode 테스트, Windows 빌드)는 병합 전에 개발 PC에서 `pwsh tools/local-check.ps1`로 돌리고, 결과를 PR의 "테스트 방법"에 적습니다. Unity 6 Personal 라이선스는 현재 클라우드 CI에서 활성화할 수 없기 때문입니다(기획서 8.5).
 - EditMode 테스트는 .NET에서도 컴파일되므로 `UnityEngine`을 쓰지 않습니다. 엔진이 필요한 테스트는 PlayMode에 둡니다.
+- Unity가 필요한 EditMode 테스트(ScriptableObject, AssetDatabase 등)는 `Assets/_Project/Tests/EditModeUnity/`에 둡니다.
 
 ## 5. 버전과 태그 (SemVer)
 
