@@ -75,6 +75,45 @@ namespace Frontline.Tests.PlayMode
             }
         }
 
+        /// <summary>청군 부대 0이 청1에서 방어, 홍군 부대 4가 공격. 이긴 쪽 = winner, 전력비 = ratio.</summary>
+        private static string EngagementLineFor(Faction player, Faction winner, float ratio)
+        {
+            var state = GameState.CreateInitial(TestScenarios.WithIsland());
+            var blue = new EngagementSide(Faction.Blue, true,
+                new[] { new Participant(0, TestScenarios.B1, false, true, false) });
+            var red = new EngagementSide(Faction.Red, false,
+                new[] { new Participant(TestScenarios.FirstRedUnit, TestScenarios.R1, false, false, false) });
+            var engagement = new Engagement(0, EngagementKind.Attack, TestScenarios.B1, -1, -1, Frontline.Core.Terrain.Plains, blue, red);
+            var losses = new Dictionary<int, int> { { 0, 30 }, { TestScenarios.FirstRedUnit, 10 } };
+            var result = new EngagementResult(engagement, new BattleOutcome(winner, losses, ratio), new int[0], new int[0]);
+            var cleanup = new CleanupReport(new Capture[0], new int[0], new int[0], new Reinforcement[0], 0, 0, null);
+            var factions = state.Units.Select(u => u.Faction).ToList();
+            var report = new TurnReport(1, new UnitMove[0], new[] { result }, cleanup, null, factions);
+
+            var lines = ReportView.BuildLines(report, state, player);
+            return lines.Single(l => l.Contains(Strings.Win) || l.Contains(Strings.Lose));
+        }
+
+        [Test]
+        public void EngagementLine_Loss_ShowsRatioFromPlayerSide()
+        {
+            // 진 교전의 전력비는 플레이어 쪽이 먼저: 적이 2배였으면 "1 : 2.0".
+            string lost = EngagementLineFor(Faction.Blue, Faction.Red, 2f);
+            StringAssert.Contains(Strings.Lose, lost);
+            StringAssert.Contains("전력비 1 : 2.0", lost);
+            StringAssert.DoesNotContain("2.0 : 1", lost);
+
+            string overwhelmed = EngagementLineFor(Faction.Blue, Faction.Red, float.PositiveInfinity);
+            StringAssert.Contains("적 전력 압도", overwhelmed);
+
+            // 이긴 교전은 그대로 "2.0 : 1" (같은 교전을 홍군 시점으로)
+            string won = EngagementLineFor(Faction.Red, Faction.Red, 2f);
+            StringAssert.Contains(Strings.Win, won);
+            StringAssert.Contains("전력비 2.0 : 1", won);
+            StringAssert.Contains("전력비 압도", EngagementLineFor(Faction.Red, Faction.Red, float.PositiveInfinity));
+            StringAssert.DoesNotContain("적 전력", EngagementLineFor(Faction.Red, Faction.Red, float.PositiveInfinity));
+        }
+
         [UnityTest]
         public IEnumerator StrategyScene_ClickOrders_DrawsArrowAndReadyAdvances()
         {

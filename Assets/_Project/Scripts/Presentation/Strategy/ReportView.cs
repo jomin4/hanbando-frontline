@@ -114,8 +114,9 @@ namespace Frontline.Presentation.Strategy
                 foreach (int id in r.Destroyed)
                     if (mine.Contains(id)) destroyed++;
 
+                bool won = r.Outcome.Winner == player;
                 lines.Add(Strings.EngagementLine(place, Strings.EngagementKindName(e.Kind, side.IsDefender),
-                    r.Outcome.Winner == player, loss, Strings.RatioText(r.Outcome.Ratio), destroyed));
+                    won, loss, Strings.RatioText(r.Outcome.Ratio, won), destroyed));
             }
 
             foreach (var c in report.Cleanup.Captures)

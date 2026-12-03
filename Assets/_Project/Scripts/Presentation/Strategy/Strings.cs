@@ -178,13 +178,20 @@ namespace Frontline.Presentation.Strategy
 
         private static string Score(float score) => score.ToString("0.0", CultureInfo.InvariantCulture);
 
+        /// <summary>이긴 쪽 시점의 전투력 비(RatioText(ratio, true)).</summary>
+        public static string RatioText(float ratio) => RatioText(ratio, true);
+
         /// <summary>
-        /// 전투력 비 "전력비 1.8 : 1". 진 쪽 전투력이 0이면 Ratio가 무한대이므로 "∞" 대신 "압도"라고 쓴다.
+        /// 플레이어 쪽을 먼저 쓰는 전투력 비. ratio는 BattleOutcome.Ratio(이긴 쪽 ÷ 진 쪽, ≥1).
+        /// 이겼으면 "전력비 1.8 : 1", 졌으면 "전력비 1 : 1.8".
+        /// 진 쪽 전투력이 0이면 Ratio가 무한대이므로 "∞" 대신 이겼으면 "전력비 압도", 졌으면 "적 전력 압도".
         /// </summary>
-        public static string RatioText(float ratio)
+        public static string RatioText(float ratio, bool playerWon)
         {
-            if (float.IsNaN(ratio) || float.IsInfinity(ratio) || ratio >= 100f) return "전력비 압도";
-            return "전력비 " + ratio.ToString("0.0", CultureInfo.InvariantCulture) + " : 1";
+            if (float.IsNaN(ratio) || float.IsInfinity(ratio) || ratio >= 100f)
+                return playerWon ? "전력비 압도" : "적 전력 압도";
+            string x = ratio.ToString("0.0", CultureInfo.InvariantCulture);
+            return playerWon ? "전력비 " + x + " : 1" : "전력비 1 : " + x;
         }
 
         // ---- 명령 입력 ----
