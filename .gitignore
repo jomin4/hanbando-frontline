@@ -44,3 +44,8 @@ butler_creds*
 
 # ===== 에이전트 작업 공간 =====
 .superpowers/
+
+# dotnet 테스트 산출물
+DotnetTests/**/bin/
+DotnetTests/**/obj/
+DotnetTests/TestResults/

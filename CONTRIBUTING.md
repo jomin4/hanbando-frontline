@@ -11,7 +11,7 @@
 2. 브랜치 만들기      main에서 분기: <type>/<이슈번호>-<짧은-설명>
 3. 커밋               작은 단위로 자주. 커밋 규칙(3장) 준수
 4. PR 열기            PR 템플릿을 채우고 본문에 "Closes #<이슈번호>"
-5. CI 통과 확인       테스트 + Windows 빌드
+5. 검사 통과 확인     CI(.NET 규칙 테스트) + 로컬 검사(tools/local-check.ps1)
 6. Squash merge       PR 제목이 main의 커밋 메시지가 됨
 7. 브랜치 삭제
 ```
@@ -68,7 +68,9 @@ balance(data): 기갑 평지 공격 계수 1.5→1.4
 - PR 제목은 커밋 규칙과 같은 형식으로 씁니다. Squash merge 후 `main`의 커밋 메시지가 됩니다.
 - 화면이 바뀌면 스크린샷이나 영상을 첨부합니다.
 - 데이터 수치를 바꾸면 밸런스 메모(왜, 얼마나)를 적습니다.
-- CI(테스트 + Windows 빌드)가 통과해야 병합할 수 있습니다.
+- CI 체크 `test`(Unity 없이 .NET으로 Core·EditMode 테스트)가 통과해야 병합할 수 있습니다.
+- Unity 에디터가 필요한 검사(PlayMode 테스트, Windows 빌드)는 병합 전에 개발 PC에서 `pwsh tools/local-check.ps1`로 돌리고, 결과를 PR의 "테스트 방법"에 적습니다. Unity 6 Personal 라이선스는 현재 클라우드 CI에서 활성화할 수 없기 때문입니다(기획서 8.5).
+- EditMode 테스트는 .NET에서도 컴파일되므로 `UnityEngine`을 쓰지 않습니다. 엔진이 필요한 테스트는 PlayMode에 둡니다.
 
 ## 5. 버전과 태그 (SemVer)
 
@@ -86,7 +88,7 @@ balance(data): 기갑 평지 공격 계수 1.5→1.4
 | M6 출시 | `v1.0.0` (이후 수정은 `v1.0.1`처럼 PATCH) |
 
 - 태그는 `main`의 커밋에만 붙이고, 주석 태그(`git tag -a`)를 씁니다.
-- 태그를 푸시하면 CI가 Windows·WebGL 빌드를 만들어 GitHub Release에 첨부합니다.
+- 태그를 붙이면 개발 PC에서 Windows·WebGL 빌드를 만들어 zip으로 GitHub Release에 첨부합니다(`gh release create`).
 - itch.io 업로드 버전(`butler --userversion`)은 태그 버전과 같게 맞춥니다.
 - 게임 내 버전(`ProjectSettings` → `bundleVersion`)도 태그와 같게 맞춥니다.
 
