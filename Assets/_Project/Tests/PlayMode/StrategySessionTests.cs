@@ -178,6 +178,23 @@ namespace Frontline.Tests.PlayMode
         }
 
         [Test]
+        public void PlayerFaction_IndependentOfFirstMatchDraw()
+        {
+            // 매치 난수의 첫 값은 첫 교전의 청군 무작위 계수. 진영을 같은 값으로 고르면
+            // 플레이어 쪽 첫 계수가 항상 불리한 쪽(청군이면 <1.0, 홍군이면 상대 청군이 ≥1.0)에 몰린다.
+            int agree = 0, n = 0;
+            for (ulong seed = 1; seed <= 200; seed++, n++)
+            {
+                var session = new StrategySession(TestScenarios.WithIsland(), new SessionOptions { Seed = seed });
+                double firstDraw = new SeededRandom(seed).NextDouble(); // Match가 같은 시드로 만드는 난수의 첫 값
+                var fromFirstDraw = firstDraw < 0.5 ? Faction.Blue : Faction.Red;
+                if (session.PlayerFaction == fromFirstDraw) agree++;
+            }
+            Assert.That(agree, Is.InRange(n * 3 / 10, n * 7 / 10),
+                "진영이 매치 난수의 첫 값으로 정해짐 (" + agree + "/" + n + " 일치)");
+        }
+
+        [Test]
         public void BothAi_TickAdvancesOnePhase()
         {
             var session = new StrategySession(TestScenarios.WithIsland(), new SessionOptions { BothAi = true, Seed = 5 });

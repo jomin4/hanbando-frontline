@@ -1,4 +1,3 @@
-using System;
 using Frontline.Presentation.Strategy;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,7 +34,7 @@ namespace Frontline.Presentation
             {
                 PlayerFaction = null,
                 BothAi = false,
-                Seed = (ulong)DateTime.UtcNow.Ticks,
+                Seed = SessionOptions.NewSeed(),
             };
             SceneManager.LoadScene(SceneNames.Strategy);
         }

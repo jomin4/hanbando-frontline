@@ -12,6 +12,18 @@ namespace Frontline.Presentation.Strategy
     /// </summary>
     public sealed class StrategySession
     {
+        /// <summary>
+        /// 단계·턴이 바뀐 직후 이 시간(초, Tick으로 센다) 동안은 버튼 요청(RequestConfirmDeployment, RequestReady)을 무시한다.
+        /// 배치 완료와 준비 완료가 같은 자리라 더블 클릭의 두 번째 누름이 다음 단계를 명령 없이 넘기는 것을 막는다.
+        /// </summary>
+        public const float AdvanceGuardSeconds = 0.5f;
+
+        /// <summary>
+        /// 진영 선택 난수의 시드 소금. 매치 난수(같은 시드)의 첫 값은 첫 교전의 청군 무작위 계수이므로,
+        /// 같은 값으로 진영을 고르면 플레이어 쪽 첫 교전이 늘 불리해진다. 다른 수열에서 뽑는다.
+        /// </summary>
+        private const ulong FactionSeedSalt = 0xD1B54A32D192ED03UL;
+
         private readonly IStrategyAi _opponentAi;
         /// <summary>BothAi일 때 플레이어 쪽을 맡는 AI. 아니면 null.</summary>
         private readonly IStrategyAi _playerAi;
@@ -27,7 +39,7 @@ namespace Frontline.Presentation.Strategy
             Options = options ?? throw new ArgumentNullException(nameof(options));
             Match = new Match(scenario, options.Seed);
             PlayerFaction = options.PlayerFaction ??
-                            (new SeededRandom(options.Seed).NextDouble() < 0.5 ? Faction.Blue : Faction.Red);
+                            (new SeededRandom(options.Seed ^ FactionSeedSalt).NextDouble() < 0.5 ? Faction.Blue : Faction.Red);
             unchecked
             {
                 _opponentAi = new RuleBasedAi(options.Seed + 1);
@@ -45,6 +57,10 @@ namespace Frontline.Presentation.Strategy
         public MatchPhase Phase => Match.Phase;
         /// <summary>현재 단계의 남은 시간(초). 종료 후 0.</summary>
         public float TimeLeft { get; private set; }
+        /// <summary>마지막 단계·턴 변화(또는 세션 시작) 뒤 Tick으로 흐른 시간(초).</summary>
+        public float PhaseElapsed { get; private set; }
+        /// <summary>버튼으로 단계를 넘길 수 있는지(AdvanceGuardSeconds가 지났는지).</summary>
+        public bool CanAdvanceByInput => PhaseElapsed >= AdvanceGuardSeconds;
 
         /// <summary>플레이어의 안개 시야. 배치를 확정하기 전에는 아직 관측이 없어 null(배치 중 항복한 경우 포함).</summary>
         public FogView PlayerView => _deployed ? Match.ViewFor(PlayerFaction) : null;
@@ -141,6 +157,7 @@ namespace Frontline.Presentation.Strategy
             _deployed = true;
             _pending.Clear();
             TimeLeft = Rules.OrderPhaseSeconds;
+            PhaseElapsed = 0f;
             Changed?.Invoke();
         }
 
@@ -235,6 +252,7 @@ namespace Frontline.Presentation.Strategy
             LastReport = report.FilterFor(PlayerFaction, Match.PreviousViewFor(PlayerFaction), Match.ViewFor(PlayerFaction));
             bool finished = Phase == MatchPhase.Finished;
             TimeLeft = finished ? 0f : Rules.OrderPhaseSeconds;
+            PhaseElapsed = 0f;
 
             TurnResolved?.Invoke(LastReport);
             if (finished) Finished?.Invoke(Match.State.Result);
@@ -249,8 +267,30 @@ namespace Frontline.Presentation.Strategy
             _orders.Clear();
             _pending.Clear();
             TimeLeft = 0f;
+            PhaseElapsed = 0f;
             Finished?.Invoke(Match.State.Result);
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// 배치 완료 버튼: 배치 단계이고 보호 시간이 지났으면 ConfirmDeployment 후 true. 아니면 아무것도 하지 않고 false.
+        /// </summary>
+        public bool RequestConfirmDeployment()
+        {
+            if (Phase != MatchPhase.Deployment || Options.BothAi || !CanAdvanceByInput) return false;
+            ConfirmDeployment();
+            return true;
+        }
+
+        /// <summary>
+        /// 준비 완료 버튼: 작전 단계이고 보호 시간이 지났으면 Ready 후 true. 아니면 아무것도 하지 않고 false.
+        /// 시간 만료(Tick)와 직접 호출(Ready)은 보호 시간과 관계없다.
+        /// </summary>
+        public bool RequestReady()
+        {
+            if (Phase != MatchPhase.Orders || Options.BothAi || !CanAdvanceByInput) return false;
+            Ready();
+            return true;
         }
 
         /// <summary>
@@ -260,6 +300,7 @@ namespace Frontline.Presentation.Strategy
         public void Tick(float deltaSeconds)
         {
             if (Phase == MatchPhase.Finished) return;
+            if (deltaSeconds > 0f) PhaseElapsed += deltaSeconds;
             if (_playerAi != null)
             {
                 Advance();

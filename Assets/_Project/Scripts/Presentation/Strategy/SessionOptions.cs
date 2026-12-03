@@ -1,3 +1,4 @@
+using System;
 using Frontline.Core;
 
 namespace Frontline.Presentation.Strategy
@@ -11,5 +12,8 @@ namespace Frontline.Presentation.Strategy
         public bool BothAi { get; set; }
         /// <summary>매치·AI·진영 선택 난수의 시드.</summary>
         public ulong Seed { get; set; }
+
+        /// <summary>시간 기반 새 시드(메인 메뉴, 다시 하기, 설정 없이 연 Strategy 씬).</summary>
+        public static ulong NewSeed() => (ulong)DateTime.UtcNow.Ticks;
     }
 }
