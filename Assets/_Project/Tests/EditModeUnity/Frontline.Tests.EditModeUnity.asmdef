@@ -4,6 +4,7 @@
     "references": [
         "Frontline.Core",
         "Frontline.Data",
+        "Frontline.Tests.EditMode",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
