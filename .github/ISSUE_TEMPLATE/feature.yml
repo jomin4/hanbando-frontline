@@ -1,0 +1,39 @@
+name: 기능 요청
+description: 새 기능이나 개선을 제안합니다
+title: "[기능] "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목적
+      description: 이 기능으로 무엇이 좋아지나요? (플레이어 입장에서)
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 내용
+      description: 원하는 동작을 구체적으로 적어주세요. 기획서의 관련 장(예: 5.10 보급)이 있으면 함께 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      description: 어떤 상태가 되면 끝난 것인가요?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 영역
+      options:
+        - core (전략 규칙)
+        - battle (실시간 전투)
+        - net (온라인)
+        - ui (화면)
+        - data (데이터·밸런스)
+        - 기타
+    validations:
+      required: true

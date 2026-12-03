@@ -1,0 +1,51 @@
+name: 버그 리포트
+description: 잘못 동작하는 부분을 알려주세요
+title: "[버그] "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      description: 처음부터 버그가 나타날 때까지의 순서
+      placeholder: |
+        1. AI 대전 시작
+        2. 3턴에 기갑사단을 산악으로 이동
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 빌드 버전
+      description: 타이틀 화면에 표시된 버전 (예: v0.1.0)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 플랫폼
+      options:
+        - Windows
+        - WebGL (브라우저)
+        - Unity 에디터
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그
+      description: 오류 메시지나 Player.log 내용 (있으면)
+      render: text
