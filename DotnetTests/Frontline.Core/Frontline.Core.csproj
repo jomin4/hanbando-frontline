@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Assets/_Project/Scripts/Core 소스를 그대로 컴파일한다(복사본 없음). asmdef Frontline.Core와 같은 이름. -->
   <PropertyGroup>
+    <!-- Unity의 API 호환 수준(.NET Standard 2.1)과 같게 해, Unity에 없는 API를 쓰면 CI에서 컴파일 오류가 나게 한다. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>Frontline.Core</AssemblyName>
     <RootNamespace>Frontline.Core</RootNamespace>
   </PropertyGroup>
