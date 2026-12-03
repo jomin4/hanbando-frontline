@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba7538dd817845441ba0a4f099393660, type: 3}
+  m_Name: Default
+  m_EditorClassIdentifier: Frontline.Data::Frontline.Data.ScenarioData
+  map: {fileID: 11400000, guid: 502c372542ad0fc498bb69b1398f87fb, type: 2}
+  rules: {fileID: 11400000, guid: 747c39efbbf8a854f871b7a1b95e1766, type: 2}
+  unitTypes:
+  - {fileID: 11400000, guid: 3a57793e8e3f1b046825f5cf5b14ac89, type: 2}
+  - {fileID: 11400000, guid: f5abb1e82c5afc144890fb54f8912533, type: 2}
+  - {fileID: 11400000, guid: c71d2b8c0c4472c4bba929987ee76ed7, type: 2}
+  startingForce:
+  - type: 0
+    count: 4
+  - type: 1
+    count: 2
+  - type: 2
+    count: 2

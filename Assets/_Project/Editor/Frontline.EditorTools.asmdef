@@ -3,6 +3,7 @@
     "rootNamespace": "Frontline.EditorTools",
     "references": [
         "Frontline.Core",
+        "Frontline.Data",
         "Frontline.Presentation",
         "Unity.TextMeshPro"
     ],

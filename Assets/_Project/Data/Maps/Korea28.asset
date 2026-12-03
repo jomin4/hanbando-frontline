@@ -1,0 +1,400 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddfa6eedd3f7e3c40b2374563d087685, type: 3}
+  m_Name: Korea28
+  m_EditorClassIdentifier: Frontline.Data::Frontline.Data.MapData
+  regions:
+  - key: pyongyang
+    displayName: "\uD3C9\uC591"
+    terrain: 2
+    startOwner: 1
+    isHq: 1
+    latitude: 39.02
+    longitude: 125.75
+  - key: sariwon
+    displayName: "\uC0AC\uB9AC\uC6D0"
+    terrain: 0
+    startOwner: 1
+    isHq: 0
+    latitude: 38.51
+    longitude: 125.76
+  - key: nampo
+    displayName: "\uB0A8\uD3EC"
+    terrain: 2
+    startOwner: 1
+    isHq: 0
+    latitude: 38.74
+    longitude: 125.41
+  - key: anju
+    displayName: "\uC548\uC8FC"
+    terrain: 0
+    startOwner: 1
+    isHq: 0
+    latitude: 39.62
+    longitude: 125.66
+  - key: haeju
+    displayName: "\uD574\uC8FC"
+    terrain: 2
+    startOwner: 1
+    isHq: 0
+    latitude: 38.04
+    longitude: 125.71
+  - key: sinuiju
+    displayName: "\uC2E0\uC758\uC8FC"
+    terrain: 0
+    startOwner: 1
+    isHq: 0
+    latitude: 40.1
+    longitude: 124.4
+  - key: ganggye
+    displayName: "\uAC15\uACC4"
+    terrain: 1
+    startOwner: 1
+    isHq: 0
+    latitude: 40.97
+    longitude: 126.6
+  - key: hamhung
+    displayName: "\uD568\uD765"
+    terrain: 2
+    startOwner: 1
+    isHq: 0
+    latitude: 39.92
+    longitude: 127.54
+  - key: kaesong
+    displayName: "\uAC1C\uC131"
+    terrain: 0
+    startOwner: 1
+    isHq: 0
+    latitude: 37.97
+    longitude: 126.55
+  - key: wonsan
+    displayName: "\uC6D0\uC0B0"
+    terrain: 1
+    startOwner: 1
+    isHq: 0
+    latitude: 39.15
+    longitude: 127.44
+  - key: hyesan
+    displayName: "\uD61C\uC0B0"
+    terrain: 1
+    startOwner: 1
+    isHq: 0
+    latitude: 41.4
+    longitude: 128.18
+  - key: chongjin
+    displayName: "\uCCAD\uC9C4"
+    terrain: 2
+    startOwner: 1
+    isHq: 0
+    latitude: 41.8
+    longitude: 129.78
+  - key: pyonggang
+    displayName: "\uD3C9\uAC15"
+    terrain: 0
+    startOwner: 1
+    isHq: 0
+    latitude: 38.42
+    longitude: 127.29
+  - key: goseong
+    displayName: "\uACE0\uC131"
+    terrain: 1
+    startOwner: 1
+    isHq: 0
+    latitude: 38.68
+    longitude: 128.32
+  - key: daejeon
+    displayName: "\uB300\uC804"
+    terrain: 2
+    startOwner: 0
+    isHq: 1
+    latitude: 36.35
+    longitude: 127.38
+  - key: suwon
+    displayName: "\uC218\uC6D0"
+    terrain: 0
+    startOwner: 0
+    isHq: 0
+    latitude: 37.26
+    longitude: 127.03
+  - key: cheongju
+    displayName: "\uCCAD\uC8FC"
+    terrain: 0
+    startOwner: 0
+    isHq: 0
+    latitude: 36.64
+    longitude: 127.49
+  - key: daegu
+    displayName: "\uB300\uAD6C"
+    terrain: 2
+    startOwner: 0
+    isHq: 0
+    latitude: 35.87
+    longitude: 128.6
+  - key: gwangju
+    displayName: "\uAD11\uC8FC"
+    terrain: 0
+    startOwner: 0
+    isHq: 0
+    latitude: 35.16
+    longitude: 126.85
+  - key: seoul
+    displayName: "\uC11C\uC6B8"
+    terrain: 2
+    startOwner: 0
+    isHq: 0
+    latitude: 37.57
+    longitude: 126.98
+  - key: incheon
+    displayName: "\uC778\uCC9C"
+    terrain: 2
+    startOwner: 0
+    isHq: 0
+    latitude: 37.46
+    longitude: 126.71
+  - key: wonju
+    displayName: "\uC6D0\uC8FC"
+    terrain: 1
+    startOwner: 0
+    isHq: 0
+    latitude: 37.34
+    longitude: 127.92
+  - key: busan
+    displayName: "\uBD80\uC0B0"
+    terrain: 2
+    startOwner: 0
+    isHq: 0
+    latitude: 35.18
+    longitude: 129.08
+  - key: munsan
+    displayName: "\uBB38\uC0B0"
+    terrain: 0
+    startOwner: 0
+    isHq: 0
+    latitude: 37.86
+    longitude: 126.79
+  - key: chuncheon
+    displayName: "\uCD98\uCC9C"
+    terrain: 1
+    startOwner: 0
+    isHq: 0
+    latitude: 37.88
+    longitude: 127.73
+  - key: gangneung
+    displayName: "\uAC15\uB989"
+    terrain: 1
+    startOwner: 0
+    isHq: 0
+    latitude: 37.75
+    longitude: 128.9
+  - key: cheorwon
+    displayName: "\uCCA0\uC6D0"
+    terrain: 0
+    startOwner: 0
+    isHq: 0
+    latitude: 38.15
+    longitude: 127.31
+  - key: sokcho
+    displayName: "\uC18D\uCD08"
+    terrain: 1
+    startOwner: 0
+    isHq: 0
+    latitude: 38.21
+    longitude: 128.59
+  edges:
+  - a: pyongyang
+    b: sariwon
+    river: 1
+    riverName: "\uB300\uB3D9\uAC15"
+  - a: pyongyang
+    b: nampo
+    river: 0
+    riverName: 
+  - a: pyongyang
+    b: anju
+    river: 1
+    riverName: "\uCCAD\uCC9C\uAC15"
+  - a: sariwon
+    b: nampo
+    river: 0
+    riverName: 
+  - a: sariwon
+    b: haeju
+    river: 0
+    riverName: 
+  - a: nampo
+    b: haeju
+    river: 0
+    riverName: 
+  - a: haeju
+    b: kaesong
+    river: 0
+    riverName: 
+  - a: kaesong
+    b: pyonggang
+    river: 0
+    riverName: 
+  - a: pyonggang
+    b: wonsan
+    river: 0
+    riverName: 
+  - a: anju
+    b: sinuiju
+    river: 0
+    riverName: 
+  - a: anju
+    b: ganggye
+    river: 0
+    riverName: 
+  - a: anju
+    b: hamhung
+    river: 0
+    riverName: 
+  - a: hamhung
+    b: ganggye
+    river: 0
+    riverName: 
+  - a: hamhung
+    b: hyesan
+    river: 0
+    riverName: 
+  - a: hamhung
+    b: chongjin
+    river: 0
+    riverName: 
+  - a: hamhung
+    b: wonsan
+    river: 0
+    riverName: 
+  - a: wonsan
+    b: goseong
+    river: 0
+    riverName: 
+  - a: sinuiju
+    b: ganggye
+    river: 0
+    riverName: 
+  - a: ganggye
+    b: hyesan
+    river: 0
+    riverName: 
+  - a: hyesan
+    b: chongjin
+    river: 0
+    riverName: 
+  - a: kaesong
+    b: munsan
+    river: 1
+    riverName: "\uC784\uC9C4\uAC15"
+  - a: pyonggang
+    b: cheorwon
+    river: 0
+    riverName: 
+  - a: goseong
+    b: sokcho
+    river: 0
+    riverName: 
+  - a: daejeon
+    b: suwon
+    river: 1
+    riverName: "\uAE08\uAC15"
+  - a: daejeon
+    b: cheongju
+    river: 0
+    riverName: 
+  - a: daejeon
+    b: daegu
+    river: 0
+    riverName: 
+  - a: daejeon
+    b: gwangju
+    river: 0
+    riverName: 
+  - a: suwon
+    b: cheongju
+    river: 0
+    riverName: 
+  - a: suwon
+    b: seoul
+    river: 1
+    riverName: "\uD55C\uAC15"
+  - a: suwon
+    b: incheon
+    river: 0
+    riverName: 
+  - a: suwon
+    b: wonju
+    river: 0
+    riverName: 
+  - a: cheongju
+    b: wonju
+    river: 0
+    riverName: 
+  - a: daegu
+    b: busan
+    river: 0
+    riverName: 
+  - a: daegu
+    b: gwangju
+    river: 0
+    riverName: 
+  - a: daegu
+    b: wonju
+    river: 0
+    riverName: 
+  - a: gwangju
+    b: busan
+    river: 0
+    riverName: 
+  - a: seoul
+    b: incheon
+    river: 0
+    riverName: 
+  - a: seoul
+    b: munsan
+    river: 0
+    riverName: 
+  - a: seoul
+    b: chuncheon
+    river: 0
+    riverName: 
+  - a: incheon
+    b: munsan
+    river: 0
+    riverName: 
+  - a: wonju
+    b: chuncheon
+    river: 0
+    riverName: 
+  - a: wonju
+    b: gangneung
+    river: 0
+    riverName: 
+  - a: munsan
+    b: cheorwon
+    river: 0
+    riverName: 
+  - a: chuncheon
+    b: cheorwon
+    river: 0
+    riverName: 
+  - a: chuncheon
+    b: sokcho
+    river: 0
+    riverName: 
+  - a: chuncheon
+    b: gangneung
+    river: 0
+    riverName: 
+  - a: gangneung
+    b: sokcho
+    river: 0
+    riverName: 
