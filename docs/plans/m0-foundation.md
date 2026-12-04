@@ -8,7 +8,9 @@
 
 **Tech Stack:** Unity 6000.6.11f1, URP 2D 템플릿, C#, Unity Test Framework, TextMeshPro, Unity CLI 1.0.1, Unity Pipeline 패키지, Git + Git LFS, GitHub CLI, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-03-hanbando-frontline-design.md` (특히 3장 제약, 8장 기술 구조, 11장 M0, 12장 형상관리 규칙, 15장)
+**Spec:** [`docs/design/game-design.md`](../design/game-design.md) (특히 3장 제약, 8장 기술 구조, 11장 M0, 12장 형상관리 규칙, 15장)
+
+> 문서 경로 안내: 2026-12-04 문서 정리 때 `docs/superpowers/` 아래 파일을 `docs/design/`, `docs/plans/`로 옮겼습니다. 본문의 경로는 새 위치로 고쳤습니다.
 
 ## Global Constraints
 
@@ -84,7 +86,7 @@ Expected: 종료 코드 0, 로그에 `error CS` 없음. 위 YAML 값이 에디�
 ### Task 2: 저장소 초기화, 첫 커밋, GitHub 공개 저장소
 
 **Files:**
-- Create: `.gitignore`, `.gitattributes`, `README.md`, `docs/개발환경.md`, `docs/credits.md`
+- Create: `.gitignore`, `.gitattributes`, `README.md`, `docs/dev-environment.md`, `docs/credits.md`
 
 **Interfaces:**
 - Consumes: Task 1의 프로젝트
@@ -103,8 +105,8 @@ Unity 표준 항목을 넣는다: `/[Ll]ibrary/`, `/[Tt]emp/`, `/[Oo]bj/`, `/[Bb
 
 - [ ] **Step 3: 문서 작성**
 
-- `README.md`: 게임 한 줄 소개(스펙 1.2), 진행 상태(M0), 개발 환경 요약과 `docs/개발환경.md` 링크, 빌드 명령(`unity build . --profile Windows -o Builds/Windows`, Task 5에서 확정), 기획서 링크, 라이선스는 "미정(출시 전 결정)".
-- `docs/개발환경.md`: 2026-12-03 점검 결과를 정리한다. 하드웨어, Unity 6000.6.11f1(Windows·WebGL 모듈), Unity Hub 4.0.2, Unity CLI 1.0.1, VS Code 1.148 + Unity 확장 1.3.2, Git 2.56 + LFS 3.8.1, gh 2.104, Claude 플러그인(Unity 공식, superpowers).
+- `README.md`: 게임 한 줄 소개(스펙 1.2), 진행 상태(M0), 개발 환경 요약과 `docs/dev-environment.md` 링크, 빌드 명령(`unity build . --profile Windows -o Builds/Windows`, Task 5에서 확정), 기획서 링크, 라이선스는 "미정(출시 전 결정)".
+- `docs/dev-environment.md`: 2026-12-03 점검 결과를 정리한다. 하드웨어, Unity 6000.6.11f1(Windows·WebGL 모듈), Unity Hub 4.0.2, Unity CLI 1.0.1, VS Code 1.148 + Unity 확장 1.3.2, Git 2.56 + LFS 3.8.1, gh 2.104, Claude 플러그인(Unity 공식, superpowers).
 - `docs/credits.md`: 제목과 표 머리(에셋, 출처, 라이선스)만.
 
 - [ ] **Step 4: 비밀값 무시 규칙 검증**

@@ -8,7 +8,9 @@
 
 **Tech Stack:** Unity 6000.6.11f1, C# 9, NUnit, uGUI + TextMeshPro, Input System(UI 입력 모듈), .NET 10 SDK(클라우드 CI의 dotnet test)
 
-**Spec:** `docs/superpowers/specs/2026-12-03-hanbando-frontline-design.md` (특히 5장 규칙, 7장 AI, 8장 기술 구조, 11장 M1). 네트워크 일회성 시험(M1의 두 번째 절반)은 이 계획의 범위가 아니며 별도 계획 M1-B로 진행한다. `v0.1.0` 태그는 M1-A와 M1-B가 모두 끝난 뒤 붙인다. 직접/자동 선택(5.8)과 직접 전투권은 직접 전투가 생기는 M3에서 연결하고, M1의 모든 교전은 자동 전투로 판정한다(스펙 11장 M1 "자동 전투만으로").
+**Spec:** [`docs/design/game-design.md`](../design/game-design.md) (특히 5장 규칙, 7장 AI, 8장 기술 구조, 11장 M1). 네트워크 일회성 시험(M1의 두 번째 절반)은 이 계획의 범위가 아니며 별도 계획 M1-B로 진행한다. `v0.1.0` 태그는 M1-A와 M1-B가 모두 끝난 뒤 붙인다. 직접/자동 선택(5.8)과 직접 전투권은 직접 전투가 생기는 M3에서 연결하고, M1의 모든 교전은 자동 전투로 판정한다(스펙 11장 M1 "자동 전투만으로").
+
+> 문서 경로 안내: 2026-12-04 문서 정리 때 `docs/superpowers/` 아래 파일을 `docs/design/`, `docs/plans/`로 옮겼습니다. 본문의 경로는 새 위치로 고쳤습니다.
 
 ## Global Constraints
 
